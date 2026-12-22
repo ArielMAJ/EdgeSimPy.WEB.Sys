@@ -63,7 +63,11 @@ jobs:
         working-directory: e2e
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          # The download sometimes stops halfway and never ends
+          for try in 1 2 3; do
+            timeout 150 npx playwright install --with-deps chromium && exit 0
+          done
+          exit 1
 
       - name: Use the app in a browser
         working-directory: e2e
