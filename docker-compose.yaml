@@ -1,94 +1,211 @@
+# Runs the whole system with `make up`. Every setting has a default that is good for
+# your own computer; to change one, copy .env.example to .env.
+# The keys below are public. Never use them on a server other people can reach.
+
+x-postgres: &postgres
+  image: postgres:16.3
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+x-python-health: &python-health
+  test:
+    - CMD
+    - python
+    - -c
+    - "import socket; socket.create_connection(('127.0.0.1', 3000), 2)"
+  interval: 5s
+  timeout: 5s
+  retries: 30
+
+x-database: &database
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  POSTGRES_PORT: "5432"
+  POSTGRES_ECHO: "false"
+  DATABASE_ENABLE_CONNECTION_POOLING: "true"
+
+x-application: &application
+  APPLICATION_HOST: 0.0.0.0
+  APPLICATION_PORT: "3000"
+  RELOAD: "false"
+
 services:
   web:
     build:
-      context: ./web/
-      dockerfile: Dockerfile
-    env_file:
-      - ./web/.env
-    environment:
-      - PORT=5173
+      context: ./web
+      args:
+        EXPO_PUBLIC_BFF_URL: ${PUBLIC_BFF_URL:-http://localhost:${BFF_PORT:-5001}}
     ports:
       - "${WEB_PORT:-5173}:5173"
+    depends_on:
+      bff:
+        condition: service_healthy
 
   bff:
-    build:
-      context: ./bff/
-      dockerfile: ./Dockerfile
-    env_file:
-      - ./bff/.env.docker
+    build: ./bff
     environment:
-      - PORT=5000
+      PORT: "5001"
+      ARTA_SSO_URL: http://sso:3000
+      EDGE_SIM_PY_ORCHESTRATOR_URL: http://orch:3000
+      EDGE_SIM_PY_ORCHESTRATOR_KEY: ${ORCH_API_KEY:-local-only-orch-key-change-it-on-servers}
+      # Scenarios and results are kept in a volume. On Vercel they go to Vercel Blob.
+      STORAGE_PROVIDER: local
+      PUBLIC_URL: ${PUBLIC_BFF_URL:-http://localhost:${BFF_PORT:-5001}}
+      INTERNAL_URL: http://bff:5001
+      LOCAL_STORAGE_DIRECTORY: /storage
+      # By default, a new one each time it starts
+      LOCAL_STORAGE_SECRET: ${STORAGE_SECRET:-}
+      REDIS_URL: redis://redis:6379
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+      OWNER_CONTACT: ${OWNER_CONTACT:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      DONATION_URL: ${DONATION_URL:-}
     ports:
-      - "${BFF_PORT:-5001}:5000"
+      - "${BFF_PORT:-5001}:5001"
+    volumes:
+      - storage:/storage
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5001/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      redis:
+        condition: service_healthy
+      sso:
+        condition: service_healthy
+      orch:
+        condition: service_healthy
 
   orch:
-    build:
-      context: ./orch/
-      dockerfile: Dockerfile
-    env_file:
-      - ./orch/.env.docker
+    build: ./orch
     environment:
-      - APPLICATION_PORT=3000
+      <<: *application
+      API_KEY: ${ORCH_API_KEY:-local-only-orch-key-change-it-on-servers}
+      LOGGER_API_URL: http://logger:3000
+      LOGGER_API_KEY: ${LOGGER_API_KEY:-local-only-logger-key-change-it-on-servers}
+      SIMULATOR_API_URL: http://esp-api:3000
+      SIMULATOR_API_KEY: ${SIMULATOR_API_KEY:-local-only-simulator-key-change-it-on-servers}
     ports:
-      - "${ORCH_PORT:-3004}:3000"
+      - "127.0.0.1:${ORCH_PORT:-3004}:3000"
+    healthcheck: *python-health
+    depends_on:
+      logger:
+        condition: service_healthy
+      esp-api:
+        condition: service_healthy
 
   esp-api:
-    build:
-      context: ./api/
-      dockerfile: Dockerfile
-    env_file:
-      - ./api/.env.docker
+    build: ./api
     environment:
-      - APPLICATION_PORT=3000
+      <<: *application
+      API_KEY: ${SIMULATOR_API_KEY:-local-only-simulator-key-change-it-on-servers}
+      LOGGER_API_URL: http://logger:3000
+      LOGGER_API_KEY: ${LOGGER_API_KEY:-local-only-logger-key-change-it-on-servers}
+      # It only downloads from and uploads to these addresses
+      STORAGE_HOSTS: bff
+      MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-4}
+      RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-840}
     ports:
-      - "${ESP_PORT:-3003}:3000"
+      - "127.0.0.1:${API_PORT:-3003}:3000"
+    healthcheck: *python-health
+    depends_on:
+      logger:
+        condition: service_healthy
 
   logger:
-    build:
-      context: ./logger/
-      dockerfile: Dockerfile
-    env_file:
-      - ./logger/.env.docker
+    build: ./logger
     environment:
-      - APPLICATION_PORT=3000
+      <<: [*application, *database]
+      API_KEY: ${LOGGER_API_KEY:-local-only-logger-key-change-it-on-servers}
+      POSTGRES_HOST: esp-db
+      POSTGRES_DATABASE: logger
+      MAX_ACCOUNTS: ${MAX_ACCOUNTS:-100}
+      MAX_SCENARIOS: ${MAX_SCENARIOS:-20}
+      MAX_SAVED_RUNS: ${MAX_SAVED_RUNS:-50}
+      MAX_RUNS_PER_DAY: ${MAX_RUNS_PER_DAY:-30}
+      MAX_RUNS_AT_ONCE: ${MAX_RUNS_AT_ONCE:-4}
+      MAX_RUNS_PER_DAY_OVERALL: ${MAX_RUNS_PER_DAY_OVERALL:-500}
     ports:
-      - "${LOGGER_PORT:-3002}:3000"
+      - "127.0.0.1:${LOGGER_PORT:-3002}:3000"
+    healthcheck: *python-health
     depends_on:
-      - esp-db
+      esp-db:
+        condition: service_healthy
+
+  sso:
+    build: ${SSO_PATH:-./sso}
+    environment:
+      <<: [*application, *database]
+      POSTGRES_HOST: sso-db
+      POSTGRES_DATABASE: sso
+      SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${SESSION_MINUTES:-720}
+      # Keeps passwords and tokens out of its log
+      LOGGER_IGNORE_PATHS: GET:/docs,GET:/openapi.json
+      LOGGER_IGNORE_INPUT_BODY_PATHS: POST:/user/register,PUT:/user/,POST:/auth/token
+      LOGGER_IGNORE_OUTPUT_BODY_PATHS: POST:/auth/token
+    ports:
+      - "127.0.0.1:${SSO_PORT:-3001}:3000"
+    healthcheck: *python-health
+    depends_on:
+      sso-db:
+        condition: service_healthy
+
+  # Counts requests, to limit them. There is nothing to keep when it stops
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   esp-db:
-    image: postgres:16.3
-    restart: always
-    env_file:
-      - ./logger/.env.docker
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: logger
     ports:
-      - "${ESP_POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${ESP_DB_PORT:-5433}:5432"
     volumes:
       - esp-data:/var/lib/postgresql/data
 
-  sso:
-    build:
-      context: ./sso/
-      dockerfile: ./Dockerfile
-    env_file:
-      - ./sso/.env.docker
-    environment:
-      - APPLICATION_PORT=3000
-    ports:
-      - "${SSO_PORT:-3001}:3000"
-    depends_on:
-      - sso-db
-
   sso-db:
-    image: postgres:16.3
-    restart: always
-    env_file:
-      - ./sso/.env.docker
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: sso
     ports:
-      - "${SSO_POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${SSO_DB_PORT:-5432}:5432"
     volumes:
       - sso-data:/var/lib/postgresql/data
 
+  # Uses the running system as a person would: `make check`
+  check:
+    image: node:22-slim
+    profiles: ["check"]
+    command: ["node", "/check/check.mjs"]
+    environment:
+      BFF_URL: http://localhost:5001
+    volumes:
+      - ./check:/check:ro
+    # The links of the storage point to localhost, as they are made for a browser
+    network_mode: "service:bff"
+
 volumes:
-  sso-data:
   esp-data:
+  sso-data:
+  storage:
