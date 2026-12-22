@@ -22,6 +22,10 @@ repositories: ## Get the repositories of the services, at the versions that work
 check: ## Use the running system from sign up to results, and say if something is wrong.
 	$(COMPOSE) run --rm check
 
+.PHONY: e2e
+e2e: ## Use the app in a browser, in a new system started with ADMIN_USER_IDS=1.
+	cd e2e && npm ci && npx playwright install chromium && npm test
+
 .PHONY: logs
 logs: ## Follow the logs of all services.
 	$(COMPOSE) logs -f

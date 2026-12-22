@@ -30,6 +30,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
@@ -41,6 +42,10 @@ The version of each service is the one of its submodule. EdgeSimPy.Credits is th
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
 ---
+
+## Tests
+
+Each repository runs its own tests in every pull request. The pull request also starts the whole system with Docker, with that change and the versions of `dev` here, and uses it with Playwright on the sizes of a computer and a phone. When it fails, the run on GitHub keeps the recording of the browser and the logs of the services, in **what-happened**.
 
 ## Microservices Architecture
 
@@ -141,6 +146,8 @@ The app is public, and so is every address on Vercel. This is what stands in the
 
 Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting a run doesn't give its credit back.
 
+Every service also refuses floods of requests. The BFF has the limits that people meet. The others have higher ones behind it: requests of each account, and wrong keys from each address. The SSO counts the tries to log in to each account, wherever they come from. Refunds of credits and reports of runs are never refused. Without `REDIS_URL` the BFF counts in each instance, and the other services always do.
+
 Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to find people by name, email or number and give them credits, to change every limit without deploying, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
 
 CORS is not what protects the services from each other: it only tells browsers what to do, and a script ignores it. That is why they need the keys.
@@ -174,6 +181,12 @@ Orch, API, Logger and Credits only talk to other services. In **Settings > Deplo
 | API | Orch | `SIMULATOR_BYPASS_SECRET` |
 | Logger | Orch and API | `LOGGER_BYPASS_SECRET` |
 | Credits | Orch | `CREDITS_BYPASS_SECRET` |
+| SSO | BFF | `ARTA_SSO_BYPASS_SECRET` |
+| BFF, only in preview | Web | `EXPO_PUBLIC_BFF_BYPASS_SECRET` |
+
+The BFF is public in production, as browsers call it. Its previews keep Vercel's **Standard Protection**, and the web previews carry its secret. That is safe because the web previews are protected too. **Never set `EXPO_PUBLIC_BFF_BYPASS_SECRET` in production**, where anyone can read it.
+
+The web previews send it in the address, because browsers first send an `OPTIONS` request, which can't have it in a header.
 
 Vercel then refuses everyone else before the service even runs. The services also accept **Trusted Sources**, which needs no secrets: add the project that calls each one, and leave these variables empty.
 
@@ -185,7 +198,8 @@ To see if they reach each other, open `/ready` in the BFF.
 | --- | --- | --- |
 | Branch | `main` | `dev` |
 | Addresses | Domain of each project | `<project>-git-dev-<team>.vercel.app` |
-| Database | Default branch in Neon | `dev` branch in Neon |
+| Databases | Default branch in Neon | `dev` branch in Neon |
+| Logins | Production SSO | `dev` deployment of the SSO, with its own database and `SECRET_KEY` |
 
 Keys are different in each one, so one environment can't call the other.
 

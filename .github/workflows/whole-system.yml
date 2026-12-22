@@ -1,0 +1,90 @@
+name: Whole system
+
+# Starts everything with Docker and uses it, first in a browser and then without one.
+# The other repositories call it too, to test a change of theirs with everything else.
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_call:
+    inputs:
+      service:
+        description: Folder of the service that is calling, which is replaced by its change
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # ARTA.SSO is private, and this is the service that does its job online
+  SSO_PATH: ./login
+  # The first account, which the tests create before anything else
+  ADMIN_USER_IDS: "1"
+
+jobs:
+  test:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: ArielMAJ/EdgeSimPy.WEB.Sys
+          ref: ${{ inputs.service && 'dev' || '' }}
+
+      - name: Get the services
+        run: |
+          make repositories
+          git clone --quiet --depth 1 https://github.com/ArielMAJ/FastAPI-backend-template.git login
+
+      # Not with actions/checkout, which can't read the format of EdgeSimPy.Credits
+      - name: Use the version that is being tested
+        if: inputs.service
+        env:
+          SERVICE: ${{ inputs.service }}
+        run: |
+          rm -rf "./$SERVICE"
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" "$SERVICE"
+          git -C "$SERVICE" fetch --quiet origin "$GITHUB_REF"
+          git -C "$SERVICE" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          git -C "$SERVICE" log -1 --oneline
+
+      - name: Start everything
+        run: docker compose up --build --wait --quiet-pull
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          # Without --with-deps, as the machine already has the libraries and apt gets stuck
+          for try in 1 2 3; do
+            timeout 150 npx playwright install chromium && exit 0
+          done
+          exit 1
+
+      - name: Use the app in a browser
+        working-directory: e2e
+        run: npm test
+
+      - name: Use the services at the same time, many times
+        run: docker compose run --rm check
+
+      - name: Keep the logs of the services
+        if: failure()
+        run: mkdir -p e2e/test-results && docker compose logs --no-color > e2e/test-results/services.log
+
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: what-happened
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
