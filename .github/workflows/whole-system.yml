@@ -63,9 +63,9 @@ jobs:
         working-directory: e2e
         run: |
           npm ci
-          # The download sometimes stops halfway and never ends
+          # Without --with-deps, as the machine already has the libraries and apt gets stuck
           for try in 1 2 3; do
-            timeout 150 npx playwright install --with-deps chromium && exit 0
+            timeout 150 npx playwright install chromium && exit 0
           done
           exit 1
 
