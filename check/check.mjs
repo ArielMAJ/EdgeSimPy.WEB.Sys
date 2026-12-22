@@ -226,6 +226,15 @@ assert.equal(
 );
 step(`of ${FLOOD} scenarios sent at once, only ${saved} were saved`);
 
+const nosy = await ask("{ limits { accounts } grants { email } }", {}, ana);
+const greedy = await ask(
+  "mutation ($grant: GrantInput!) { saveGrant(grant: $grant) { id } }",
+  { grant: { email: "ana@example.com", maxScenarios: 1000 } },
+  ana
+);
+assert.ok(nosy.errors && greedy.errors, "Someone who isn't admin used the page");
+step("only admins see and change the limits");
+
 const stranger = await fetch(`${BFF_URL}/graphql`, {
   method: "POST",
   headers: {

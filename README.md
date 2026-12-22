@@ -120,7 +120,7 @@ The app is public, and so is every address on Vercel. This is what stands in the
 
 | What | Where | How |
 | --- | --- | --- |
-| Accounts of the whole system | Logger | `MAX_ACCOUNTS`. After that, new people are told to talk to `OWNER_CONTACT` |
+| Accounts of the whole system | Logger | `MAX_ACCOUNTS`. After that, new people are told how to ask for one, with `OWNER_CONTACT`, `OWNER_EMAIL` and `DONATION_URL` |
 | Scenarios, saved runs, runs a day and runs at once of each account | Logger | `MAX_SCENARIOS`, `MAX_SAVED_RUNS`, `MAX_RUNS_PER_DAY`, `MAX_RUNS_AT_ONCE` |
 | Runs a day of everyone together | Logger | `MAX_RUNS_PER_DAY_OVERALL` |
 | Requests, tries to log in and new accounts | BFF | Counted in Redis by address and by account |
@@ -130,7 +130,7 @@ The app is public, and so is every address on Vercel. This is what stands in the
 
 Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting runs doesn't give more runs in the same day.
 
-Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits.
+Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to change every limit without deploying, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
 
 CORS is not what protects the services from each other: it only tells browsers what to do, and a script ignores it. That is why they need the keys.
 
@@ -152,12 +152,27 @@ A simulation there has to fit in the time limit of a function, about 4 and a hal
 
 ### Close the internal services
 
-Orch, API and Logger only talk to other services. In **Settings > Deployment Protection** of each one, protect **All Deployments** with Vercel Authentication, and add the project that calls it to **Trusted Sources**:
+Orch, API and Logger only talk to other services. In **Settings > Deployment Protection** of each one:
 
-| Project | Trusts |
-| --- | --- |
-| Orch | BFF |
-| API | Orch |
-| Logger | Orch and API |
+1. Protect **All Deployments** with Vercel Authentication.
+2. Under **Protection Bypass for Automation**, create a secret, and give it only to who calls it:
 
-Vercel then refuses everyone else before the service even runs. The services already send the token this needs.
+| Secret of | Goes in | As |
+| --- | --- | --- |
+| Orch | BFF | `EDGE_SIM_PY_ORCHESTRATOR_BYPASS_SECRET` |
+| API | Orch | `SIMULATOR_BYPASS_SECRET` |
+| Logger | Orch and API | `LOGGER_BYPASS_SECRET` |
+
+Vercel then refuses everyone else before the service even runs. The services also accept **Trusted Sources**, which needs no secrets: add the project that calls each one, and leave these variables empty.
+
+To see if they reach each other, open `/ready` in the BFF.
+
+### Environments
+
+| | Production | Preview |
+| --- | --- | --- |
+| Branch | `main` | `dev` |
+| Addresses | Domain of each project | `<project>-git-dev-<team>.vercel.app` |
+| Database | Default branch in Neon | `dev` branch in Neon |
+
+Keys are different in each one, so one environment can't call the other.

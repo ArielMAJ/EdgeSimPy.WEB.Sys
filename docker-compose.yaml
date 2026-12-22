@@ -63,6 +63,8 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
       ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
       OWNER_CONTACT: ${OWNER_CONTACT:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      DONATION_URL: ${DONATION_URL:-}
     ports:
       - "${BFF_PORT:-5001}:5001"
     volumes:
