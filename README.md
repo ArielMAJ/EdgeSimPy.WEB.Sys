@@ -179,6 +179,8 @@ Orch, API, Logger and Credits only talk to other services. In **Settings > Deplo
 
 The BFF is public in production, as browsers call it. Its previews keep Vercel's **Standard Protection**, and the web previews carry its secret. That is safe because the web previews are protected too. **Never set `EXPO_PUBLIC_BFF_BYPASS_SECRET` in production**, where anyone can read it.
 
+Browsers ask permission with an `OPTIONS` request that can't carry the secret, so add `/graphql` to the **OPTIONS Allowlist** of the BFF in Vercel. It only opens `OPTIONS`, never the queries.
+
 Vercel then refuses everyone else before the service even runs. The services also accept **Trusted Sources**, which needs no secrets: add the project that calls each one, and leave these variables empty.
 
 To see if they reach each other, open `/ready` in the BFF.
