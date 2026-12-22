@@ -55,7 +55,7 @@ The keys in `docker-compose.yaml` are public and only good for your own computer
 ### 3. **[EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Keeps the metadata of the scenarios and runs of each account.
+- **Role:** Keeps the accounts, their limits, and the metadata of their scenarios and runs.
 
 ### 4. **[EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch)**
 
@@ -72,7 +72,12 @@ The keys in `docker-compose.yaml` are public and only good for your own computer
 - **Language:** Python (FastAPI)
 - **Role:** Handles authentication, user accounts, and token validation, providing secure access across the platform.
 
-### 7. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
+### 7. **[EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits)**
+
+- **Language:** Python (FastAPI)
+- **Role:** Keeps the credits of each account. Each simulation uses one.
+
+### 8. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
 
 - **Role:** Centralized documentation for high-level overview of the EdgeSimPy web system and its components, including architecture diagrams and system design.
 
@@ -87,6 +92,7 @@ sequenceDiagram
   participant App
   participant BFF
   participant Orch
+  participant Credits
   participant Logger
   participant API as Simulator
   participant Storage
@@ -97,7 +103,9 @@ sequenceDiagram
   App->>Storage: Scenario JSON
   App->>BFF: Start run
   BFF->>Orch: Run and the links to its files
+  Orch->>Credits: Charge one credit
   Orch->>Logger: Claim the run
+  Note over Orch,Credits: The credit comes back if the run can't start
   Orch->>API: Links, algorithm, steps and seed
   API->>Storage: Download scenario
   Note over API: A new process for this simulation
@@ -121,16 +129,17 @@ The app is public, and so is every address on Vercel. This is what stands in the
 | What | Where | How |
 | --- | --- | --- |
 | Accounts of the whole system | Logger | `MAX_ACCOUNTS`. After that, new people are told how to ask for one, with `OWNER_CONTACT`, `OWNER_EMAIL` and `DONATION_URL` |
-| Scenarios, saved runs, runs a day and runs at once of each account | Logger | `MAX_SCENARIOS`, `MAX_SAVED_RUNS`, `MAX_RUNS_PER_DAY`, `MAX_RUNS_AT_ONCE` |
+| Scenarios, saved runs and runs at once of each account | Logger | `MAX_SCENARIOS`, `MAX_SAVED_RUNS`, `MAX_RUNS_AT_ONCE` |
+| How many runs each account can start | Credits | One credit each. Accounts begin with `STARTING_CREDITS`, and admins give more |
 | Runs a day of everyone together | Logger | `MAX_RUNS_PER_DAY_OVERALL` |
 | Requests, tries to log in and new accounts | BFF | Counted in Redis by address and by account |
 | Large queries, or the same one many times in one request | BFF | Refused before running |
 | Other sites using it from a browser | BFF | `ALLOWED_ORIGINS` |
-| Calling Orch, API or Logger directly | Each one | A key only the services have. On Vercel, also Deployment Protection |
+| Calling Orch, API, Logger or Credits directly | Each one | A key only the services have. On Vercel, also Deployment Protection |
 
-Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting runs doesn't give more runs in the same day.
+Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting a run doesn't give its credit back.
 
-Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to change every limit without deploying, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
+Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to find people by name, email or number and give them credits, to change every limit without deploying, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
 
 CORS is not what protects the services from each other: it only tells browsers what to do, and a script ignores it. That is why they need the keys.
 
@@ -144,15 +153,15 @@ Each service is its own Vercel project. These settings connect them:
 | --- | --- |
 | Web | `EXPO_PUBLIC_BFF_URL` |
 | BFF | `ARTA_SSO_URL`, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
-| Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY` |
+| Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY`, `CREDITS_API_URL`, `CREDITS_API_KEY` |
 | API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
-| Logger | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |
+| Logger and Credits | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |
 
 A simulation there has to fit in the time limit of a function, about 4 and a half minutes with the default settings. In Docker the limit is `RUN_TIMEOUT_SECONDS`.
 
 ### Close the internal services
 
-Orch, API and Logger only talk to other services. In **Settings > Deployment Protection** of each one:
+Orch, API, Logger and Credits only talk to other services. In **Settings > Deployment Protection** of each one:
 
 1. Protect **All Deployments** with Vercel Authentication.
 2. Under **Protection Bypass for Automation**, create a secret, and give it only to who calls it:
@@ -162,6 +171,7 @@ Orch, API and Logger only talk to other services. In **Settings > Deployment Pro
 | Orch | BFF | `EDGE_SIM_PY_ORCHESTRATOR_BYPASS_SECRET` |
 | API | Orch | `SIMULATOR_BYPASS_SECRET` |
 | Logger | Orch and API | `LOGGER_BYPASS_SECRET` |
+| Credits | Orch | `CREDITS_BYPASS_SECRET` |
 
 Vercel then refuses everyone else before the service even runs. The services also accept **Trusted Sources**, which needs no secrets: add the project that calls each one, and leave these variables empty.
 
@@ -176,3 +186,7 @@ To see if they reach each other, open `/ready` in the BFF.
 | Database | Default branch in Neon | `dev` branch in Neon |
 
 Keys are different in each one, so one environment can't call the other.
+
+### Regions
+
+Each service must run in the region of its database (**Settings > Functions**). Every query crosses that distance, so with one in each continent a request takes seconds.

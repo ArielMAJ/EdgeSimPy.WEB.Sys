@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 
 const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
-const RUNS_AT_ONCE = 4;
+const RUNS = 4;
 const TIMEOUT_MS = 180_000;
 const FLOOD = 200;
 const CREATE_SCENARIO =
@@ -101,7 +101,10 @@ assert.deepEqual(await (await fetch(downloadUrl)).json(), CONTENT);
 step("its link opens that file");
 
 const algorithms = await get("{ algorithms { id } }", {}, ana);
-const inputs = Array.from({ length: RUNS_AT_ONCE }, (_, index) => ({
+const usageOf = (token) =>
+  get("{ usage { credits runsAtOnce { limit } } }", {}, token);
+const before = await usageOf(ana);
+const inputs = Array.from({ length: RUNS }, (_, index) => ({
   scenarioId,
   // Pairs of the same run, to see if runs disturb each other
   algorithm: algorithms[index % algorithms.length].id,
@@ -117,13 +120,6 @@ const runs = await Promise.all(
     )
   )
 );
-// The answer may only come when the run ends, so nobody waits for it
-for (const { id } of runs) {
-  ask("mutation ($id: ID!) { startRun(id: $id) { id } }", { id }, ana).catch(
-    () => {}
-  );
-}
-
 const waitFor = async (id) => {
   const deadline = Date.now() + TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -138,8 +134,32 @@ const waitFor = async (id) => {
   }
   throw new Error(`Run ${id} did not finish`);
 };
-const finished = await Promise.all(runs.map(({ id }) => waitFor(id)));
-step(`${RUNS_AT_ONCE} simulations finish at the same time`);
+// As many at once as an account can have
+const atOnce = before.runsAtOnce.limit;
+const finished = [];
+for (let first = 0; first < runs.length; first += atOnce) {
+  const group = runs.slice(first, first + atOnce);
+  // The answer may only come when the run ends, so nobody waits for it
+  for (const { id } of group) {
+    ask("mutation ($id: ID!) { startRun(id: $id) { id } }", { id }, ana).catch(
+      () => {}
+    );
+  }
+  finished.push(...(await Promise.all(group.map(({ id }) => waitFor(id)))));
+}
+step(`simulations finish, ${atOnce} at the same time`);
+
+assert.equal((await usageOf(ana)).credits, before.credits - RUNS);
+const history = await get("{ creditHistory { amount reason } }", {}, ana);
+assert.equal(history.filter(({ reason }) => reason === "run").length, RUNS);
+const again = await ask(
+  "mutation ($id: ID!) { startRun(id: $id) { id } }",
+  { id: runs[0].id },
+  ana
+);
+assert.ok(again.errors, "A run started twice");
+assert.equal((await usageOf(ana)).credits, before.credits - RUNS);
+step("each simulation uses one credit, and only once");
 
 for (let index = algorithms.length; index < finished.length; index++) {
   assert.deepEqual(
@@ -226,14 +246,26 @@ assert.equal(
 );
 step(`of ${FLOOD} scenarios sent at once, only ${saved} were saved`);
 
-const nosy = await ask("{ limits { accounts } grants { email } }", {}, ana);
+const nosy = await ask(
+  "{ limits { accounts } grants { email } people { email } }",
+  {},
+  ana
+);
+const generous = await ask(
+  "mutation { giveCredits(personId: 1, amount: 100) }",
+  {},
+  ana
+);
 const greedy = await ask(
   "mutation ($grant: GrantInput!) { saveGrant(grant: $grant) { id } }",
   { grant: { email: "ana@example.com", maxScenarios: 1000 } },
   ana
 );
-assert.ok(nosy.errors && greedy.errors, "Someone who isn't admin used the page");
-step("only admins see and change the limits");
+assert.ok(
+  nosy.errors && greedy.errors && generous.errors,
+  "Someone who isn't admin used the page"
+);
+step("only admins find people, give credits and change limits");
 
 const stranger = await fetch(`${BFF_URL}/graphql`, {
   method: "POST",

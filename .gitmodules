@@ -19,3 +19,6 @@
 [submodule "web"]
 	path = web
 	url = https://github.com/ArielMAJ/EdgeSimPy.WEB.Legacy.git
+[submodule "credits"]
+	path = credits
+	url = https://github.com/ArielMAJ/EdgeSimPy.Credits.git
