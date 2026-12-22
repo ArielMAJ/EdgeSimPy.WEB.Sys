@@ -36,6 +36,8 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
+The version of each service is the one of its submodule. EdgeSimPy.Credits is the exception, with its version in `credits.version`: it names commits with SHA-256, and Git can't have it as a submodule here.
+
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
 ---
