@@ -1,21 +1,31 @@
 CONTAINER_ENGINE := $(shell which podman || which docker)
 COMPOSE := $(CONTAINER_ENGINE) compose
 
+# Settings such as SSO_PATH can also come from .env
+-include .env
+export
+
 .PHONY: up
-up: ## Run the project.
-	$(COMPOSE) up --force-recreate -d
+up: repositories ## Build and run the whole system. Open http://localhost:5173 when it ends.
+	$(COMPOSE) up --build --wait
 
-.PHONY: recreate
-recreate: ## Recreate containers.
-	$(COMPOSE) up --build --force-recreate -d
+.PHONY: repositories
+repositories: ## Get the repositories of the services, at the versions that work together.
+	@git submodule update --init api bff logger orch web
+	@test "$(or $(SSO_PATH),./sso)" != "./sso" || git submodule update --init sso || { \
+		echo "ARTA.SSO is private. Ask for access, or set SSO_PATH to a service with the same endpoints."; exit 1; }
 
-.PHONY: up-follow-all
-up-follow-all: ## Run the project and follow all logs.
-	$(COMPOSE) up --force-recreate
+.PHONY: check
+check: ## Use the running system from sign up to results, and say if something is wrong.
+	$(COMPOSE) run --rm check
 
-.PHONY: recreate-follow-all
-recreate-follow-all: ## Recreate containers.
-	$(COMPOSE) up --build --force-recreate
+.PHONY: logs
+logs: ## Follow the logs of all services.
+	$(COMPOSE) logs -f
+
+.PHONY: reset
+reset: ## Stop everything and delete all accounts, scenarios and runs.
+	$(COMPOSE) down --volumes
 
 .PHONY: down
 down: ## Stop all containers.
@@ -24,22 +34,6 @@ down: ## Stop all containers.
 .PHONY: up-dbs
 up-dbs: ## Start all database containers.
 	$(COMPOSE) up -d --force-recreate sso-db esp-db
-
-.PHONY: migrate-sso
-migrate-sso: ## Run database migrations.
-	cd sso && make install && make migrate
-
-.PHONY: migrate-logger
-migrate-logger: ## Run database migrations.
-	cd logger && make install && make migrate
-
-.PHONY: remove-containers
-remove-containers: ## Remove all containers.
-	$(CONTAINER_ENGINE) rm -f $$($(CONTAINER_ENGINE) ps -a -q)
-
-.PHONY: remove-container-images
-remove-container-images: ## Remove all downloaded container images.
-	$(CONTAINER_ENGINE) rmi -f $$($(CONTAINER_ENGINE) images -q)
 
 .PHONY: clean
 clean: ## Clean project's temporary files.

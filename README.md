@@ -15,34 +15,37 @@ The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simula
 
 ---
 
-## Getting Started with Docker
+## Run everything
 
-Along with centralized documentation, this repository includes a simple method to launch all system components using Docker and Docker Compose.
+You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private.
 
-### Quick Launch Instructions
+```sh
+git clone https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys.git
+cd EdgeSimPy.WEB.Sys
+make up
+```
 
-1. Install Docker and Docker Compose if not already installed.
-2. From your repository root, run the following command to build and start all services:
-  ```
-  docker compose up
-  ```
-3. To run the containers in detached mode, execute:
-  ```
-  docker compose up -d
-  ```
-4. For details on service configuration and container mappings, review the included docker-compose.yml file.
+Then open <http://localhost:5173> and create an account. No other configuration is needed. `.env.example` lists what can be changed, such as ports and how many simulations run at once.
 
-This setup ensures that the complete EdgeSimPy Web System, including microservices and related components, can be easily started with a single command.
+| Command | What it does |
+| --- | --- |
+| `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
+| `make logs` | Follows the logs |
+| `make down` | Stops it and keeps the data |
+| `make reset` | Stops it and deletes the data |
 
+To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
+
+The keys in `docker-compose.yaml` are public and only good for your own computer.
 
 ---
 
 ## Microservices Architecture
 
-### 1. **[EdgeSimPy.WEB](https://github.com/ArielMAJ/EdgeSimPy.WEB)**
+### 1. **[EdgeSimPy.WEB](https://github.com/ArielMAJ/EdgeSimPy.WEB.Legacy)**
 
-- **Language:** React (TypeScript)
-- **Role:** The main web frontend, offering an interactive user interface for configuring, running, and visualizing simulations.
+- **Language:** React Native with Expo (TypeScript)
+- **Role:** The app, for browsers and phones. Creates scenarios, runs algorithms on them and replays every step.
 
 ### 2. **[EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API)**
 
@@ -52,7 +55,7 @@ This setup ensures that the complete EdgeSimPy Web System, including microservic
 ### 3. **[EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Receives, stores, and retrieves logs related to simulation inputs and outputs, enabling reusability of inputs and analysis of old simulation results.
+- **Role:** Keeps the metadata of the scenarios and runs of each account.
 
 ### 4. **[EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch)**
 
@@ -75,12 +78,86 @@ This setup ensures that the complete EdgeSimPy Web System, including microservic
 
 ---
 
-## System Diagram
+## How a run works
 
-The following diagram illustrates the high-level C4 architecture of the EdgeSimPy Web System:
+Scenarios and results can be large, so they go directly between the app, the storage and the simulator. The other services only pass links and metadata.
 
-<p align="center">
-  <img src="assets/EdgeSimPy_WEB_Component_diagram.svg" alt="EdgeSimPy System C4 Architecture" width="100%" />
-</p>
+```mermaid
+sequenceDiagram
+  participant App
+  participant BFF
+  participant Orch
+  participant Logger
+  participant API as Simulator
+  participant Storage
+  App->>BFF: Save scenario (login token)
+  BFF->>Orch: Save its name and counts for this account
+  Orch->>Logger: Store metadata
+  BFF-->>App: Upload link
+  App->>Storage: Scenario JSON
+  App->>BFF: Start run
+  BFF->>Orch: Run and the links to its files
+  Orch->>Logger: Claim the run
+  Orch->>API: Links, algorithm, steps and seed
+  API->>Storage: Download scenario
+  Note over API: A new process for this simulation
+  API->>Storage: Upload recording and metrics
+  API->>Logger: Finished, with a summary
+  App->>BFF: Is it done?
+  BFF-->>App: Summary and download links
+  App->>Storage: Download recording
+```
+
+- **Storage** is a private Vercel Blob store in production and a volume in Docker.
+- **Accounts** are checked by the BFF with ARTA.SSO on every request. Every scenario and run belongs to one account.
+- **Simulations** run in separate processes, because EdgeSimPy keeps its state in globals.
 
 ---
+
+## Who can do what
+
+The app is public, and so is every address on Vercel. This is what stands in the way of someone who wants to break it:
+
+| What | Where | How |
+| --- | --- | --- |
+| Accounts of the whole system | Logger | `MAX_ACCOUNTS`. After that, new people are told to talk to `OWNER_CONTACT` |
+| Scenarios, saved runs, runs a day and runs at once of each account | Logger | `MAX_SCENARIOS`, `MAX_SAVED_RUNS`, `MAX_RUNS_PER_DAY`, `MAX_RUNS_AT_ONCE` |
+| Runs a day of everyone together | Logger | `MAX_RUNS_PER_DAY_OVERALL` |
+| Requests, tries to log in and new accounts | BFF | Counted in Redis by address and by account |
+| Large queries, or the same one many times in one request | BFF | Refused before running |
+| Other sites using it from a browser | BFF | `ALLOWED_ORIGINS` |
+| Calling Orch, API or Logger directly | Each one | A key only the services have. On Vercel, also Deployment Protection |
+
+Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting runs doesn't give more runs in the same day.
+
+Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits.
+
+CORS is not what protects the services from each other: it only tells browsers what to do, and a script ignores it. That is why they need the keys.
+
+---
+
+## On Vercel
+
+Each service is its own Vercel project. These settings connect them:
+
+| Project | Settings |
+| --- | --- |
+| Web | `EXPO_PUBLIC_BFF_URL` |
+| BFF | `ARTA_SSO_URL`, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
+| Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY` |
+| API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
+| Logger | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |
+
+A simulation there has to fit in the time limit of a function, about 4 and a half minutes with the default settings. In Docker the limit is `RUN_TIMEOUT_SECONDS`.
+
+### Close the internal services
+
+Orch, API and Logger only talk to other services. In **Settings > Deployment Protection** of each one, protect **All Deployments** with Vercel Authentication, and add the project that calls it to **Trusted Sources**:
+
+| Project | Trusts |
+| --- | --- |
+| Orch | BFF |
+| API | Orch |
+| Logger | Orch and API |
+
+Vercel then refuses everyone else before the service even runs. The services already send the token this needs.
