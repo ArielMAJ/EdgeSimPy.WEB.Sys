@@ -1,0 +1,21 @@
+[submodule "EdgeSimPy"]
+	path = EdgeSimPy
+	url = https://github.com/ArielMAJ/EdgeSimPy.git
+[submodule "api"]
+	path = api
+	url = https://github.com/ArielMAJ/EdgeSimPy.API.git
+[submodule "bff"]
+	path = bff
+	url = https://github.com/ArielMAJ/EdgeSimPy.WEB.BFF.git
+[submodule "logger"]
+	path = logger
+	url = https://github.com/ArielMAJ/EdgeSimPy.Logger.git
+[submodule "orch"]
+	path = orch
+	url = https://github.com/ArielMAJ/EdgeSimPy.Orch.git
+[submodule "sso"]
+	path = sso
+	url = https://github.com/ArielMAJ/ARTA.SSO.git
+[submodule "web"]
+	path = web
+	url = https://github.com/ArielMAJ/EdgeSimPy.WEB.Legacy.git
