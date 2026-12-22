@@ -30,6 +30,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
@@ -41,6 +42,10 @@ The version of each service is the one of its submodule. EdgeSimPy.Credits is th
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
 ---
+
+## Tests
+
+Each repository runs its own tests in every pull request. The pull request also starts the whole system with Docker, with that change and the versions of `dev` here, and uses it with Playwright on the sizes of a computer and a phone. When it fails, the run on GitHub keeps the recording of the browser and the logs of the services, in **what-happened**.
 
 ## Microservices Architecture
 
