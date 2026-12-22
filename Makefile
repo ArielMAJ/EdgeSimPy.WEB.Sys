@@ -12,6 +12,9 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
 	@git submodule update --init api bff logger orch web
+	@test -d credits/.git || git clone --quiet https://github.com/ArielMAJ/EdgeSimPy.Credits.git credits
+	@cd credits && { git cat-file -e "$$(cat ../credits.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
+		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../credits.version)"
 	@test "$(or $(SSO_PATH),./sso)" != "./sso" || git submodule update --init sso || { \
 		echo "ARTA.SSO is private. Ask for access, or set SSO_PATH to a service with the same endpoints."; exit 1; }
 
@@ -33,7 +36,7 @@ down: ## Stop all containers.
 
 .PHONY: up-dbs
 up-dbs: ## Start all database containers.
-	$(COMPOSE) up -d --force-recreate sso-db esp-db
+	$(COMPOSE) up -d --force-recreate sso-db esp-db credits-db
 
 .PHONY: clean
 clean: ## Clean project's temporary files.
