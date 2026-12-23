@@ -1,10 +1,10 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import { newPerson, register, type Account } from "./api.js";
+import { newPerson, registerAndConfirm, type Account } from "./api.js";
 
 export async function logIn(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await button(page, "Log in").click();
   await expect(page).not.toHaveURL(/login/);
 }
@@ -23,7 +23,7 @@ export const test = base.extend<{ person: Account; noErrors: void }>({
   /** Someone new, already logged in. */
   person: async ({ page }, use) => {
     const person = newPerson();
-    await register(person);
+    await registerAndConfirm(person);
     await logIn(page, person);
     await use(person);
   },

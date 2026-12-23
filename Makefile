@@ -11,10 +11,14 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
-	@git submodule update --init api bff logger orch web
+	@git submodule update --init api bff logger notifications orch web
 	@test -d credits/.git || git clone --quiet https://github.com/ArielMAJ/EdgeSimPy.Credits.git credits
 	@cd credits && { git cat-file -e "$$(cat ../credits.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
 		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../credits.version)"
+	@test "$(SSO_PATH)" != "./login" || { \
+		{ test -d login/.git || git clone --quiet https://github.com/ArielMAJ/FastAPI-backend-template.git login; } \
+		&& cd login && { git cat-file -e "$$(cat ../login.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
+		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../login.version)"; }
 	@test "$(or $(SSO_PATH),./sso)" != "./sso" || git submodule update --init sso || { \
 		echo "ARTA.SSO is private. Ask for access, or set SSO_PATH to a service with the same endpoints."; exit 1; }
 
@@ -23,7 +27,7 @@ check: ## Use the running system from sign up to results, and say if something i
 	$(COMPOSE) run --rm check
 
 .PHONY: e2e
-e2e: ## Use the app in a browser, in a new system started with ADMIN_USER_IDS=1.
+e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1 and SSO_PATH=./login.
 	cd e2e && npm ci && npx playwright install chromium && npm test
 
 .PHONY: logs
@@ -40,7 +44,7 @@ down: ## Stop all containers.
 
 .PHONY: up-dbs
 up-dbs: ## Start all database containers.
-	$(COMPOSE) up -d --force-recreate sso-db esp-db credits-db
+	$(COMPOSE) up -d --force-recreate sso-db esp-db credits-db notifications-db
 
 .PHONY: clean
 clean: ## Clean project's temporary files.
