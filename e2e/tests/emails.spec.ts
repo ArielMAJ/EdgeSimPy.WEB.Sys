@@ -62,6 +62,8 @@ test("someone who forgot the password chooses a new one", async ({
   const phone = await context.newPage();
   await phone.goto("/login");
   await button(phone, "Forgot your password?").click();
+  // The login page has an email box too, and stays for a moment
+  await expect(button(phone, "Log in")).toHaveCount(0);
   await phone.getByRole("textbox", { name: "Email" }).fill(person.email);
   await button(phone, "Send link").click();
   await expect(phone.getByText("Look at your email")).toBeVisible();
