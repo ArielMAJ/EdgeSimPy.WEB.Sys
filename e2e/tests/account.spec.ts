@@ -9,15 +9,15 @@ test("someone creates an account, leaves and comes back", async ({ page }) => {
   await page.getByRole("radio", { name: "Create account" }).click();
   await page.getByLabel("Name and surname").fill(person.name);
   await page.getByLabel("Email").fill(person.email);
-  await page.getByLabel("Password").fill("tooweak");
+  await page.getByLabel("Password", { exact: true }).fill("tooweak");
   await expect(page.getByText(/Still needs/)).toBeVisible();
   await expect(button(page, "Create account")).toBeDisabled();
-  await page.getByLabel("Password").fill(person.password);
+  await page.getByLabel("Password", { exact: true }).fill(person.password);
   await button(page, "Create account").click();
   await expect(page.getByText("Start here")).toBeVisible();
 
   await page.goto("/account");
-  await expect(page.getByText(person.email)).toBeVisible();
+  await expect(page.getByText(`${person.email}, account number`)).toBeVisible();
   await expect(page.getByText("First credits")).toBeVisible();
   await button(page, "Log out").click();
   await expect(page).toHaveURL(/login/);
@@ -29,7 +29,9 @@ test("someone creates an account, leaves and comes back", async ({ page }) => {
 test("a wrong password doesn't open an account", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("nobody@example.com");
-  await page.getByLabel("Password").fill("Not-the-password-1!");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("Not-the-password-1!");
   await button(page, "Log in").click();
   await expect(page.getByText("Invalid email or password.")).toBeVisible();
   await expect(page).toHaveURL(/login/);

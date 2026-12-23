@@ -17,7 +17,9 @@ The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simula
 
 ## Run everything
 
-You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private.
+You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is the one online.
+
+With that one, people confirm their emails and can reset their passwords. No email is really sent: open the mailbox in http://localhost:8025 to see them.
 
 ```sh
 git clone https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys.git
@@ -30,14 +32,14 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
-The version of each service is the one of its submodule. EdgeSimPy.Credits is the exception, with its version in `credits.version`: it names commits with SHA-256, and Git can't have it as a submodule here.
+The version of each service is the one of its submodule. EdgeSimPy.Credits is the exception, with its version in `credits.version`: it names commits with SHA-256, and Git can't have it as a submodule here. The version of the public SSO is in `login.version`.
 
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
@@ -84,7 +86,12 @@ Each repository runs its own tests in every pull request. The pull request also 
 - **Language:** Python (FastAPI)
 - **Role:** Keeps the credits of each account. Each simulation uses one.
 
-### 8. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
+### 8. **[ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications)**
+
+- **Language:** Python (FastAPI)
+- **Role:** Sends the emails of the SSO, to confirm accounts and reset passwords. Any other project can use it too.
+
+### 9. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
 
 - **Role:** Centralized documentation for high-level overview of the EdgeSimPy web system and its components, including architecture diagrams and system design.
 
@@ -124,6 +131,7 @@ sequenceDiagram
 ```
 
 - **Storage** is a private Vercel Blob store in production and a volume in Docker.
+- **Emails** are confirmed before running simulations, when the SSO sends them. The BFF refuses to start one until then. The links work once and expire.
 - **Accounts** are checked by the BFF with ARTA.SSO on every request. Every scenario and run belongs to one account.
 - **Simulations** run in separate processes, because EdgeSimPy keeps its state in globals.
 
@@ -164,13 +172,15 @@ Each service is its own Vercel project. These settings connect them:
 | BFF | `ARTA_SSO_URL`, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
 | Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY`, `CREDITS_API_URL`, `CREDITS_API_KEY` |
 | API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
+| SSO | `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, and `APP_URL` with the address of the web. Without them it sends no emails, and nobody has to confirm theirs |
+| Notifications | `PROJECTS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and the same Postgres settings |
 | Logger and Credits | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |
 
 A simulation there has to fit in the time limit of a function, about 4 and a half minutes with the default settings. In Docker the limit is `RUN_TIMEOUT_SECONDS`.
 
 ### Close the internal services
 
-Orch, API, Logger and Credits only talk to other services. In **Settings > Deployment Protection** of each one:
+Orch, API, Logger, Credits, Notifications and the SSO only talk to other services. In **Settings > Deployment Protection** of each one:
 
 1. Protect **All Deployments** with Vercel Authentication.
 2. Under **Protection Bypass for Automation**, create a secret, and give it only to who calls it:
@@ -182,6 +192,7 @@ Orch, API, Logger and Credits only talk to other services. In **Settings > Deplo
 | Logger | Orch and API | `LOGGER_BYPASS_SECRET` |
 | Credits | Orch | `CREDITS_BYPASS_SECRET` |
 | SSO | BFF | `ARTA_SSO_BYPASS_SECRET` |
+| Notifications | SSO | `NOTIFICATIONS_BYPASS_SECRET` |
 | BFF, only in preview | Web | `EXPO_PUBLIC_BFF_BYPASS_SECRET` |
 
 The BFF is public in production, as browsers call it. Its previews keep Vercel's **Standard Protection**, and the web previews carry its secret. That is safe because the web previews are protected too. **Never set `EXPO_PUBLIC_BFF_BYPASS_SECRET` in production**, where anyone can read it.
