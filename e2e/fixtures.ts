@@ -4,7 +4,7 @@ import { newPerson, register, type Account } from "./api.js";
 export async function logIn(page: Page, { email, password }: Account) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await button(page, "Log in").click();
   await expect(page).not.toHaveURL(/login/);
 }

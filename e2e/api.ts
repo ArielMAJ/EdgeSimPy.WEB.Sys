@@ -1,5 +1,6 @@
 /** What the tests need that isn't what they test, done without the browser. */
 const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
+const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
 
 export interface Account {
   name: string;
@@ -14,7 +15,7 @@ export const ADMIN: Account = {
   password: "Only-for-tests-1!",
 };
 
-async function ask(query: string, variables: object, token?: string) {
+export async function ask(query: string, variables: object, token?: string) {
   const response = await fetch(`${BFF_URL}/graphql`, {
     method: "POST",
     headers: {
@@ -35,15 +36,52 @@ export async function register({ name, email, password }: Account) {
   );
 }
 
-export async function isAdmin({ email, password }: Account): Promise<boolean> {
+/** Turns emails on for some people only, so the tests of other files don't notice. */
+export async function sendEmailsTo(...people: string[]) {
+  await ask(
+    "mutation ($rules: FeatureInput!) { changeFeature(key: \"emails\", rules: $rules) { key } }",
+    {
+      rules: {
+        isOn: people.length > 0,
+        rollout: "users",
+        percentage: 0,
+        people,
+        excludedPeople: [],
+      },
+    },
+    await sessionOf(ADMIN)
+  );
+}
+
+/** The link of the last email to an address, from the fake mail server. */
+export async function linkIn(email: string, subject: string): Promise<string> {
+  const read = async (path: string) =>
+    (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
+  const query = encodeURIComponent(`to:"${email}" subject:"${subject}"`);
+  for (let tries = 0; tries < 20; tries++) {
+    const [message] = (await read(`search?query=${query}`)).messages;
+    if (message) {
+      const { Text: text } = await read(`message/${message.ID}`);
+      return text.match(/https?:\/\/\S+/)[0];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No "${subject}" email arrived for ${email}`);
+}
+
+export async function sessionOf({ email, password }: Account): Promise<string> {
   const { loginRequest } = await ask(
     "mutation ($input: LoginRequestInput!) { loginRequest(input: $input) { accessToken } }",
     { input: { email, password } }
   );
+  return loginRequest.accessToken;
+}
+
+export async function isAdmin(account: Account): Promise<boolean> {
   const { currentUser } = await ask(
     "{ currentUser { isAdmin } }",
     {},
-    loginRequest.accessToken
+    await sessionOf(account)
   );
   return currentUser.isAdmin;
 }

@@ -52,6 +52,8 @@ services:
       ARTA_SSO_URL: http://sso:3000
       EDGE_SIM_PY_ORCHESTRATOR_URL: http://orch:3000
       EDGE_SIM_PY_ORCHESTRATOR_KEY: ${ORCH_API_KEY:-local-only-orch-key-change-it-on-servers}
+      ARTA_FLAGS_URL: http://flags:3000
+      ARTA_FLAGS_API_KEY: ${FLAGS_API_KEY:-local-only-flags-key-change-it-on-servers}
       # Scenarios and results are kept in a volume. On Vercel they go to Vercel Blob.
       STORAGE_PROVIDER: local
       PUBLIC_URL: ${PUBLIC_BFF_URL:-http://localhost:${BFF_PORT:-5001}}
@@ -84,6 +86,8 @@ services:
       sso:
         condition: service_healthy
       orch:
+        condition: service_healthy
+      flags:
         condition: service_healthy
 
   orch:
@@ -173,12 +177,70 @@ services:
       LOGGER_IGNORE_PATHS: GET:/docs,GET:/openapi.json
       LOGGER_IGNORE_INPUT_BODY_PATHS: POST:/user/register,PUT:/user/,POST:/auth/token
       LOGGER_IGNORE_OUTPUT_BODY_PATHS: POST:/auth/token
+      # The links of the emails open the app
+      NOTIFICATIONS_URL: http://notifications:3000
+      NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
+      APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
     ports:
       - "127.0.0.1:${SSO_PORT:-3001}:3000"
     healthcheck: *python-health
     depends_on:
       sso-db:
         condition: service_healthy
+      notifications:
+        condition: service_healthy
+
+  # Sends the emails of the SSO
+  notifications:
+    build: ./notifications
+    environment:
+      <<: [*application, *database]
+      POSTGRES_HOST: notifications-db
+      POSTGRES_DATABASE: notifications
+      PROJECTS: >-
+        [{"id": "edgesimpy", "name": "EdgeSimPy", "color": "#132a3e",
+        "api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
+        "origins": ["${APP_URL:-http://localhost:${WEB_PORT:-5173}}"]}]
+      # By default nothing is really sent: the emails stay in the mailbox below
+      SMTP_HOST: ${SMTP_HOST:-mailbox}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@example.com}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+    ports:
+      - "127.0.0.1:${NOTIFICATIONS_PORT:-3006}:3000"
+    healthcheck: *python-health
+    depends_on:
+      notifications-db:
+        condition: service_healthy
+      mailbox:
+        condition: service_healthy
+
+  # Remembers which features are on. Admins change them in the app
+  flags:
+    build: ./flags
+    environment:
+      <<: [*application, *database]
+      POSTGRES_HOST: flags-db
+      POSTGRES_DATABASE: flags
+      # It only knows the SHA-256 of the key
+      PROJECTS: >-
+        [{"id": "edgesimpy", "keys_sha256":
+        ["${FLAGS_API_KEY_SHA256:-0d41558c396dbce22a99a4448f809d6b7939dddbe4bc1be9f98932f9ef9400ac}"]}]
+    ports:
+      - "127.0.0.1:${FLAGS_PORT:-3007}:3000"
+    healthcheck: *python-health
+    depends_on:
+      flags-db:
+        condition: service_healthy
+
+  # A fake mail server. The emails are in http://localhost:8025
+  mailbox:
+    image: axllent/mailpit:v1.27.11
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
 
   # Counts requests, to limit them. There is nothing to keep when it stops
   redis:
@@ -221,6 +283,26 @@ services:
     volumes:
       - sso-data:/var/lib/postgresql/data
 
+  notifications-db:
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: notifications
+    ports:
+      - "127.0.0.1:${NOTIFICATIONS_DB_PORT:-5435}:5432"
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+
+  flags-db:
+    <<: *postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: flags
+    ports:
+      - "127.0.0.1:${FLAGS_DB_PORT:-5436}:5432"
+    volumes:
+      - flags-data:/var/lib/postgresql/data
+
   # Uses the running system as a person would: `make check`
   check:
     image: node:22-slim
@@ -228,6 +310,7 @@ services:
     command: ["node", "/check/check.mjs"]
     environment:
       BFF_URL: http://localhost:5001
+      MAILBOX_URL: http://mailbox:8025
     volumes:
       - ./check:/check:ro
     # The links of the storage point to localhost, as they are made for a browser
@@ -237,4 +320,6 @@ volumes:
   esp-data:
   credits-data:
   sso-data:
+  notifications-data:
+  flags-data:
   storage:

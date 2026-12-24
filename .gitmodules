@@ -19,3 +19,6 @@
 [submodule "web"]
 	path = web
 	url = https://github.com/ArielMAJ/EdgeSimPy.WEB.Legacy.git
+[submodule "notifications"]
+	path = notifications
+	url = https://github.com/ArielMAJ/ARTA.Notifications.git

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 
 const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
+const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
 const RUNS = 4;
 const TIMEOUT_MS = 180_000;
 const FLOOD = 200;
@@ -39,7 +40,29 @@ async function createAccount(name) {
     "mutation ($input: LoginRequestInput!) { loginRequest(input: $input) { accessToken } }",
     { input: { email, password } }
   );
+  await confirmEmail(email, accessToken);
   return accessToken;
+}
+
+/** Opens the link of the email, when the SSO sends one. */
+async function confirmEmail(email, token) {
+  const { isEmailConfirmed } = await get(
+    "{ currentUser { isEmailConfirmed } }",
+    {},
+    token
+  );
+  if (isEmailConfirmed) return;
+  const read = async (path) =>
+    (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
+  const search = encodeURIComponent(`to:"${email}"`);
+  const [message] = (await read(`search?query=${search}`)).messages;
+  assert.ok(message, "No email arrived to confirm the account");
+  const { Text: text } = await read(`message/${message.ID}`);
+  await get(
+    "mutation ($token: String!) { confirmEmail(token: $token) }",
+    { token: text.match(/#token=([\w-]+)/)[1] },
+    token
+  );
 }
 
 const FILE = await readFile(
