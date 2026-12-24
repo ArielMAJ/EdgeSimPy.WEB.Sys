@@ -49,6 +49,11 @@ The keys in `docker-compose.yaml` are public and only good for your own computer
 
 Each repository runs its own tests in every pull request. The pull request also starts the whole system with Docker, with that change and the versions of `dev` here, and uses it with Playwright on the sizes of a computer and a phone. When it fails, the run on GitHub keeps the recording of the browser and the logs of the services, in **what-happened**.
 
+Every pull request, and every week, also goes through security checks:
+
+- **Security** looks for secrets, dangerous code (Semgrep), and known vulnerabilities in the libraries and Docker images. It is written here once, and the other repositories call it.
+- **Attack** starts the whole system and attacks it with OWASP ZAP. `.github/zap` has what is ignored, and why.
+
 ## Microservices Architecture
 
 ### 1. **[EdgeSimPy.WEB](https://github.com/ArielMAJ/EdgeSimPy.WEB.Legacy)**

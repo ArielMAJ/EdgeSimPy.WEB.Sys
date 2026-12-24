@@ -1,0 +1,78 @@
+name: Attack
+
+# Attacks the API and the app with OWASP ZAP, logged in, in a system made only for this
+on:
+  pull_request:
+  schedule:
+    - cron: "41 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attack-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SSO_PATH: ./login
+  ZAP: zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+  API: http://localhost:5001/graphql
+
+jobs:
+  attack:
+    name: Attack it with OWASP ZAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start everything
+        run: |
+          make repositories
+          docker compose -f docker-compose.yaml -f docker-compose.attack.yaml up --build --wait --quiet-pull
+
+      - name: Make an account, and see what can be asked for
+        run: |
+          mkdir -m 777 zap
+          cp .github/zap/* zap/
+          ask() { curl -fsS -H 'Content-Type: application/json' "$API" -d "$1"; }
+          ask '{"query":"mutation { registerRequest(input: { fullName: \"Zed Attacker\", email: \"zap@example.com\", password: \"Only-for-this-1\" }) { email } }"}'
+          TOKEN=$(ask '{"query":"mutation { loginRequest(input: { email: \"zap@example.com\", password: \"Only-for-this-1\" }) { accessToken } }"}' | jq -er .data.loginRequest.accessToken)
+          echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          docker compose exec -T bff node -e '
+            require("./dist/src/graphql").buildAppSchema().then((schema) => {
+              process.stdout.write(require("graphql").printSchema(schema), () => process.exit());
+            })' > zap/schema.graphql
+          grep -c . zap/schema.graphql
+
+      - name: Attack the API
+        run: |
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" "$ZAP" \
+            zap-api-scan.py -t "$API" -f graphql --schema schema.graphql -T 25 -c api.tsv -r api.html \
+            -z "-config replacer.full_list(0).description=login -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=Bearer\\ $TOKEN"
+
+      - name: Look at the app
+        if: always()
+        run: >
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" "$ZAP"
+          zap-baseline.py -t http://localhost:5173 -j -T 10 -c app.tsv -r app.html
+
+      # Something that nobody expected is where attacks begin
+      - name: Look for errors that nobody expected
+        if: always()
+        run: |
+          docker compose logs --no-color > zap/services.log
+          ! grep -E "Traceback \(most recent call last\)|Unexpected error:|unhandled" zap/services.log
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: failure()
+        with:
+          name: attack
+          path: |
+            zap/*.html
+            zap/services.log
+          retention-days: 7

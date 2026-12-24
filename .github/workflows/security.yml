@@ -1,0 +1,110 @@
+name: Security
+
+# Looks for secrets, dangerous code and known vulnerabilities. The other repositories call it too
+on:
+  pull_request:
+  schedule:
+    # New vulnerabilities appear without any change here
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      libraries:
+        description: What installs the libraries (pip, npm or yarn)
+        type: string
+        default: ""
+      image:
+        description: If it has a Dockerfile
+        type: boolean
+        default: true
+      whole-history:
+        description: Looks for secrets in every commit, and not only in the new ones
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Secrets and code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Not with actions/checkout, which can't read the format of some of the repositories
+      - &code
+        name: Get the code
+        run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+
+      - name: Look for secrets
+        env:
+          COMMITS: ${{ inputs.whole-history == false && format('origin/{0}..HEAD', github.base_ref || 'main') || '--all' }}
+        run: >
+          docker run --rm -v "$PWD:/code"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /code --redact=100 --no-banner -v --log-opts="$COMMITS"
+
+      - name: Look for dangerous code
+        if: always()
+        run: >
+          docker run --rm -v "$PWD:/src"
+          semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+          semgrep scan -q --error --metrics off
+          --config p/owasp-top-ten --config p/security-audit --config p/secrets --config p/python --config p/typescript
+          --config p/dockerfile --config p/docker-compose --config p/github-actions
+
+  libraries:
+    name: Libraries
+    if: inputs.libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *code
+
+      - name: Python
+        if: inputs.libraries == 'pip'
+        run: |
+          pipx install --quiet pip-audit
+          # The ones from Git aren't in the list of vulnerabilities
+          grep -v "git+" requirements.txt > /tmp/requirements.txt
+          pip-audit -r /tmp/requirements.txt --no-deps --disable-pip
+
+      - name: npm
+        if: inputs.libraries == 'npm'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Yarn
+        if: inputs.libraries == 'yarn'
+        # It answers with the sum of what it finds. 8 and more is high or critical
+        run: yarn audit --groups dependencies || [ $? -lt 8 ]
+
+  image:
+    name: Docker image
+    if: inputs.libraries && inputs.image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - *code
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: service:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Only what already has a fix, so there is always something to do about it
+      - name: Look for known vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: service:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

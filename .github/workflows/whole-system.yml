@@ -28,9 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ArielMAJ/EdgeSimPy.WEB.Sys
+          persist-credentials: false
           ref: ${{ inputs.service && 'dev' || '' }}
 
       - name: Get the services
@@ -51,7 +52,7 @@ jobs:
       - name: Start everything
         run: docker compose up --build --wait --quiet-pull
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -78,7 +79,7 @@ jobs:
         if: failure()
         run: mkdir -p e2e/test-results && docker compose logs --no-color > e2e/test-results/services.log
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: failure()
         with:
           name: what-happened
