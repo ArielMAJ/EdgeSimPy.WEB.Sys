@@ -83,6 +83,13 @@ test("the login switch changes wherever it is pressed, and can be dragged", asyn
 
 test("light and dark can be dragged", async ({ page }) => {
   await page.goto("/login");
+  const dark = page.getByRole("switch", { name: "Dark mode" });
+  await drag(page, dark, 0.25, 0.8);
+  await expect(dark).toBeChecked();
+  await drag(page, dark, 0.75, 0.2);
+  await expect(dark).not.toBeChecked();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+
   await page.getByRole("button", { name: "Language and appearance" }).click();
   const choice = page.getByRole("radiogroup", { name: "Appearance" });
   await drag(page, choice, 0.16, 0.85);
