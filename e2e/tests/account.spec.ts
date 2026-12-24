@@ -10,7 +10,10 @@ test("someone creates an account, leaves and comes back", async ({ page }) => {
   await page.getByLabel("Name and surname").fill(person.name);
   await page.getByLabel("Email").fill(person.email);
   await page.getByLabel("Password", { exact: true }).fill("tooweak");
-  await expect(page.getByText(/Still needs/)).toBeVisible();
+  const rule = (name: string | RegExp) => page.getByRole("checkbox", { name });
+  await expect(rule("A letter")).toBeChecked();
+  await expect(rule("8 or more characters")).not.toBeChecked();
+  await expect(rule("A number")).not.toBeChecked();
   await expect(button(page, "Create account")).toBeDisabled();
   await page.getByLabel("Password", { exact: true }).fill(person.password);
   await button(page, "Create account").click();
