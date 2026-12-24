@@ -191,10 +191,6 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: ${SESSION_MINUTES:-720}
-      # Keeps passwords and tokens out of its log
-      LOGGER_IGNORE_PATHS: GET:/docs,GET:/openapi.json
-      LOGGER_IGNORE_INPUT_BODY_PATHS: POST:/user/register,PUT:/user/,POST:/auth/token
-      LOGGER_IGNORE_OUTPUT_BODY_PATHS: POST:/auth/token
       # The links of the emails open the app
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
