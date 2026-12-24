@@ -23,7 +23,7 @@ test.describe("in a browser in Portuguese", () => {
     await expect(page.getByText("Idioma y apariencia")).toBeVisible();
     await page.reload();
     await expect(button(page, "Crear cuenta")).toHaveCount(0);
-    await expect(page.getByRole("radio", { name: "Crear cuenta" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Crear cuenta" })).toBeVisible();
   });
 });
 
