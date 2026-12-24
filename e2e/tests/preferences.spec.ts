@@ -35,10 +35,13 @@ test("dark mode stays when the page opens again", async ({ page }) => {
   await page.goto("/login");
   const html = page.locator("html");
   await expect(html).toHaveCSS("color-scheme", "light");
-  await button(page, "Use dark mode").click();
+  const dark = page.getByRole("switch", { name: "Dark mode" });
+  await expect(dark).not.toBeChecked();
+  await dark.click();
+  await expect(dark).toBeChecked();
   await expect(html).toHaveCSS("color-scheme", "dark");
   await page.reload();
-  await expect(button(page, "Use light mode")).toBeVisible();
+  await expect(dark).toBeChecked();
   await expect(html).toHaveCSS("color-scheme", "dark");
 });
 

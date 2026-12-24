@@ -16,6 +16,8 @@ const background = (page: Page) =>
 
 /** Presses at one side, moves a part of the width and lets go. */
 async function drag(page: Page, target: Locator, from: number, to: number) {
+  // Waits until it stops: what is around may still be opening or closing
+  await target.hover();
   const box = (await target.boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width * from, y);
@@ -83,6 +85,13 @@ test("the login switch changes wherever it is pressed, and can be dragged", asyn
 
 test("light and dark can be dragged", async ({ page }) => {
   await page.goto("/login");
+  const dark = page.getByRole("switch", { name: "Dark mode" });
+  await drag(page, dark, 0.25, 0.8);
+  await expect(dark).toBeChecked();
+  await drag(page, dark, 0.75, 0.2);
+  await expect(dark).not.toBeChecked();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+
   await page.getByRole("button", { name: "Language and appearance" }).click();
   const choice = page.getByRole("radiogroup", { name: "Appearance" });
   await drag(page, choice, 0.16, 0.85);
@@ -90,4 +99,35 @@ test("light and dark can be dragged", async ({ page }) => {
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await page.getByRole("radio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+});
+
+test("the choice changes while it is dragged, before letting it go", async ({
+  person,
+  page,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/guide");
+  const choice = page.getByRole("radiogroup").last();
+  const options = choice.getByRole("radio");
+  await choice.scrollIntoViewIfNeeded();
+  const box = (await choice.boundingBox())!;
+  const part = box.width / (await options.count());
+  const y = box.y + box.height / 2;
+  const to = (options: number) =>
+    page.mouse.move(box.x + part * (0.5 + options), y, { steps: 8 });
+
+  await to(0);
+  await page.mouse.down();
+  await to(0.4);
+  await page.waitForTimeout(300);
+  await expect(options.nth(0)).toBeChecked();
+  await to(0.7);
+  await expect(options.nth(1)).toBeChecked();
+  // The same drag goes on
+  await to(2);
+  await expect(options.nth(2)).toBeChecked();
+  await to(0);
+  await expect(options.nth(0)).toBeChecked();
+  await page.mouse.up();
+  await expect(options.nth(0)).toBeChecked();
 });
