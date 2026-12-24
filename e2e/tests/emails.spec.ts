@@ -18,6 +18,10 @@ test("an admin turns emails on for one person", async ({ browser, page }) => {
   await page.goto("/login");
   await expect(button(page, "Log in")).toBeVisible();
   await expect(button(page, FORGOT)).toHaveCount(0);
+  for (const path of ["forgot-password", "reset-password", "confirm-email"]) {
+    await page.goto(`/${path}#token=none`);
+    await expect(page).toHaveURL(/login$/);
+  }
 
   const [chosen, other] = [newPerson(), newPerson("Bia Lima")];
   const context = await browser.newContext();
