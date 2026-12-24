@@ -12,9 +12,12 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
 	@git submodule update --init api bff logger notifications orch web
-	@test -d credits/.git || git clone --quiet https://github.com/ArielMAJ/EdgeSimPy.Credits.git credits
-	@cd credits && { git cat-file -e "$$(cat ../credits.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
-		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../credits.version)"
+	@for service in credits=EdgeSimPy.Credits flags=ARTA.Flags; do \
+		folder=$${service%=*}; version=$$(cat $$folder.version); \
+		test -d $$folder/.git || git clone --quiet https://github.com/ArielMAJ/$${service#*=}.git $$folder || exit 1; \
+		cd $$folder && { git cat-file -e "$$version^{commit}" 2>/dev/null || git fetch --quiet; } \
+			&& git -c advice.detachedHead=false checkout --quiet "$$version" && cd .. || exit 1; \
+	done
 	@test "$(SSO_PATH)" != "./login" || { \
 		{ test -d login/.git || git clone --quiet https://github.com/ArielMAJ/FastAPI-backend-template.git login; } \
 		&& cd login && { git cat-file -e "$$(cat ../login.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
@@ -44,7 +47,7 @@ down: ## Stop all containers.
 
 .PHONY: up-dbs
 up-dbs: ## Start all database containers.
-	$(COMPOSE) up -d --force-recreate sso-db esp-db credits-db notifications-db
+	$(COMPOSE) up -d --force-recreate sso-db esp-db credits-db notifications-db flags-db
 
 .PHONY: clean
 clean: ## Clean project's temporary files.

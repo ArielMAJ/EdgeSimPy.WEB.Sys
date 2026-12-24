@@ -1,13 +1,75 @@
-import { ask, linkIn, newPerson, register, sessionOf } from "../api.js";
+import {
+  ADMIN,
+  ask,
+  linkIn,
+  newPerson,
+  register,
+  sendEmailsTo,
+  sessionOf,
+} from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
 const NOTICE = /^Confirm your email to run simulations/;
+
+const FORGOT = "Forgot your password?";
+
+test("an admin turns emails on for one person", async ({ browser, page }) => {
+  await sendEmailsTo();
+  await page.goto("/login");
+  await expect(button(page, "Log in")).toBeVisible();
+  await expect(button(page, FORGOT)).toHaveCount(0);
+
+  const [chosen, other] = [newPerson(), newPerson("Bia Lima")];
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await logIn(admin, ADMIN);
+  await admin.getByRole("tab", { name: "Admin" }).click();
+  await expect(admin.getByText("Off for everyone")).toBeVisible();
+  await button(admin, "Change Emails").click();
+  await admin.getByRole("checkbox", { name: "Turned on" }).click();
+  await admin.getByRole("radio", { name: "Chosen people" }).click();
+  await admin.getByLabel("Always have it").fill(chosen.email);
+  await button(admin, "Add").click();
+  await expect(button(admin, `Remove ${chosen.email}`)).toBeVisible();
+  await button(admin, "Save").click();
+  await expect(button(admin, "Save")).toHaveCount(0);
+  await expect(admin.getByText("On for 1 chosen person")).toBeVisible();
+
+  await register(other);
+  await register(chosen);
+  await linkIn(chosen.email, "Confirm");
+  await logIn(page, chosen);
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  const others = await browser.newPage();
+  await others.goto("/login");
+  await expect(button(others, FORGOT)).toBeVisible();
+  await logIn(others, other);
+  await expect(others.getByText("Start here")).toBeVisible();
+  await expect(others.getByText(NOTICE)).toHaveCount(0);
+  await others.close();
+
+  // Off is off, also for who was chosen
+  await button(admin, "Change Emails").click();
+  await admin.getByRole("checkbox", { name: "Turned on" }).click();
+  await button(admin, "Save").click();
+  await expect(button(admin, "Save")).toHaveCount(0);
+  await expect(admin.getByText("Off for everyone")).toBeVisible();
+  await button(admin, "Change Emails").click();
+  await expect(
+    admin.getByText(/^On for 1 chosen person, by Ada/).first()
+  ).toBeVisible();
+  await context.close();
+  await page.reload();
+  await expect(page.getByText("Start here")).toBeVisible();
+  await expect(page.getByText(NOTICE)).toHaveCount(0);
+});
 
 test("simulations only run after confirming the email", async ({
   page,
   context,
 }) => {
   const person = newPerson();
+  await sendEmailsTo(person.email);
   await register(person);
   await logIn(page, person);
   await expect(page.getByText(NOTICE)).toBeVisible();
@@ -57,11 +119,12 @@ test("someone who forgot the password chooses a new one", async ({
   person,
   browser,
 }) => {
+  await sendEmailsTo(person.email);
   // Another device, without a session
   const context = await browser.newContext();
   const phone = await context.newPage();
   await phone.goto("/login");
-  await button(phone, "Forgot your password?").click();
+  await button(phone, FORGOT).click();
   // The login page has an email box too, and stays for a moment
   await expect(button(phone, "Log in")).toHaveCount(0);
   await phone.getByRole("textbox", { name: "Email" }).fill(person.email);

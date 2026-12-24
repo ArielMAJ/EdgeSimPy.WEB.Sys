@@ -36,13 +36,21 @@ export async function register({ name, email, password }: Account) {
   );
 }
 
-/** An account whose email is confirmed, so it can run simulations. */
-export async function registerAndConfirm(account: Account) {
-  await register(account);
-  const token = (await linkIn(account.email, "Confirm")).split("#token=")[1];
-  await ask("mutation ($token: String!) { confirmEmail(token: $token) }", {
-    token,
-  });
+/** Turns emails on for some people only, so the tests of other files don't notice. */
+export async function sendEmailsTo(...people: string[]) {
+  await ask(
+    "mutation ($rules: FeatureInput!) { changeFeature(key: \"emails\", rules: $rules) { key } }",
+    {
+      rules: {
+        isOn: people.length > 0,
+        rollout: "users",
+        percentage: 0,
+        people,
+        excludedPeople: [],
+      },
+    },
+    await sessionOf(ADMIN)
+  );
 }
 
 /** The link of the last email to an address, from the fake mail server. */
