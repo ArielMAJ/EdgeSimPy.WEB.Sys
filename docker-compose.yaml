@@ -198,7 +198,7 @@ services:
       POSTGRES_HOST: notifications-db
       POSTGRES_DATABASE: notifications
       PROJECTS: >-
-        [{"id": "edgesimpy", "name": "EdgeSimPy", "color": "#132a3e",
+        [{"id": "edgesimpy", "name": "EdgeSimPy.Web", "color": "#132a3e",
         "api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
         "origins": ["${APP_URL:-http://localhost:${WEB_PORT:-5173}}"]}]
       # By default nothing is really sent: the emails stay in the mailbox below
