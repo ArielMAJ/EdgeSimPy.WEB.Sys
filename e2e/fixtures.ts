@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import { newPerson, registerAndConfirm, type Account } from "./api.js";
+import { newPerson, register, type Account } from "./api.js";
 
 export async function logIn(page: Page, { email, password }: Account) {
   await page.goto("/login");
@@ -23,7 +23,7 @@ export const test = base.extend<{ person: Account; noErrors: void }>({
   /** Someone new, already logged in. */
   person: async ({ page }, use) => {
     const person = newPerson();
-    await registerAndConfirm(person);
+    await register(person);
     await logIn(page, person);
     await use(person);
   },

@@ -1,4 +1,4 @@
-import { newPerson, registerAndConfirm } from "../api.js";
+import { newPerson, register } from "../api.js";
 import { button, expect, logIn, simulateExample, test } from "../fixtures.js";
 
 test("a city is created, changed and deleted", async ({ page, person }) => {
@@ -35,7 +35,7 @@ test("nobody sees the simulations of someone else", async ({
   await expect(stranger).toHaveURL(/login/);
 
   const other = newPerson("Bruno Lima");
-  await registerAndConfirm(other);
+  await register(other);
   await logIn(stranger, other);
   await stranger.goto(address);
   await expect(stranger.getByText(/It was not found/)).toBeVisible();

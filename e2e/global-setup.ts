@@ -1,9 +1,9 @@
-import { ADMIN, isAdmin, registerAndConfirm } from "./api.js";
+import { ADMIN, isAdmin, register } from "./api.js";
 
 /** The admin is the first account, so it gets the number 1 in a new system. */
 export default async function setup() {
   const admin = await isAdmin(ADMIN).catch(async () => {
-    await registerAndConfirm(ADMIN);
+    await register(ADMIN);
     return isAdmin(ADMIN);
   });
   if (!admin) {

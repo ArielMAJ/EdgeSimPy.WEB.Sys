@@ -19,7 +19,7 @@ The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simula
 
 You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is the one online.
 
-With that one, people confirm their emails and can reset their passwords. No email is really sent: open the mailbox in http://localhost:8025 to see them.
+With that one, people can confirm their emails and reset their passwords. That starts turned off: an admin turns it on in **Admin > Features**. No email is really sent: open the mailbox in http://localhost:8025 to see them.
 
 ```sh
 git clone https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys.git
@@ -39,7 +39,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
-The version of each service is the one of its submodule. EdgeSimPy.Credits is the exception, with its version in `credits.version`: it names commits with SHA-256, and Git can't have it as a submodule here. The version of the public SSO is in `login.version`.
+The version of each service is the one of its submodule. EdgeSimPy.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here. The version of the public SSO is in `login.version`.
 
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
@@ -91,7 +91,12 @@ Each repository runs its own tests in every pull request. The pull request also 
 - **Language:** Python (FastAPI)
 - **Role:** Sends the emails of the SSO, to confirm accounts and reset passwords. Any other project can use it too.
 
-### 9. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
+### 9. **[ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags)**
+
+- **Language:** Python (FastAPI)
+- **Role:** Remembers which features are on and for whom: everyone, a percentage or chosen people. Admins change them in the app. Any other project can use it too.
+
+### 10. **[EdgeSimPy.WEB.Sys](https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys) (this repository)**
 
 - **Role:** Centralized documentation for high-level overview of the EdgeSimPy web system and its components, including architecture diagrams and system design.
 
@@ -131,7 +136,8 @@ sequenceDiagram
 ```
 
 - **Storage** is a private Vercel Blob store in production and a volume in Docker.
-- **Emails** are confirmed before running simulations, when the SSO sends them. The BFF refuses to start one until then. The links work once and expire.
+- **Features** that admins turn on and off are kept by ARTA.Flags. The BFF asks it what each person has, and remembers the answer for 15 seconds. If it doesn't answer, the last answer is used, and off if there is none.
+- **Emails** are one of them, and start off. When they are on, people confirm theirs before running simulations. The BFF refuses to start one until then. The links work once and expire.
 - **Accounts** are checked by the BFF with ARTA.SSO on every request. Every scenario and run belongs to one account.
 - **Simulations** run in separate processes, because EdgeSimPy keeps its state in globals.
 
@@ -156,7 +162,7 @@ Limits are decided in the database, one request of each account at a time and **
 
 Every service also refuses floods of requests. The BFF has the limits that people meet. The others have higher ones behind it: requests of each account, and wrong keys from each address. The SSO counts the tries to log in to each account, wherever they come from. Refunds of credits and reports of runs are never refused. Without `REDIS_URL` the BFF counts in each instance, and the other services always do.
 
-Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to find people by name, email or number and give them credits, to change every limit without deploying, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
+Accounts in `ADMIN_USER_IDS`, and the ones the SSO says are admins, have no limits. They also have an **Admin page** in the app, to find people by name, email or number and give them credits, to change every limit without deploying, to turn features on for everyone, a percentage or chosen people, and to give one person a guaranteed account and limits of their own. The variables are only the first values. Your number for `ADMIN_USER_IDS` is on your account page.
 
 CORS is not what protects the services from each other: it only tells browsers what to do, and a script ignores it. That is why they need the keys.
 
@@ -173,6 +179,7 @@ Each service is its own Vercel project. These settings connect them:
 | Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY`, `CREDITS_API_URL`, `CREDITS_API_KEY` |
 | API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
 | SSO | `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, and `APP_URL` with the address of the web. Without them it sends no emails, and nobody has to confirm theirs |
+| Flags | `PROJECTS`, with the SHA-256 of the key of the BFF, and the same Postgres settings. The BFF has `ARTA_FLAGS_URL` and `ARTA_FLAGS_API_KEY`. Without them every feature is off |
 | Notifications | `PROJECTS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and the same Postgres settings |
 | Logger and Credits | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |
 
@@ -180,7 +187,7 @@ A simulation there has to fit in the time limit of a function, about 4 and a hal
 
 ### Close the internal services
 
-Orch, API, Logger, Credits, Notifications and the SSO only talk to other services. In **Settings > Deployment Protection** of each one:
+Orch, API, Logger, Credits, Notifications, Flags and the SSO only talk to other services. In **Settings > Deployment Protection** of each one:
 
 1. Protect **All Deployments** with Vercel Authentication.
 2. Under **Protection Bypass for Automation**, create a secret, and give it only to who calls it:
@@ -193,6 +200,7 @@ Orch, API, Logger, Credits, Notifications and the SSO only talk to other service
 | Credits | Orch | `CREDITS_BYPASS_SECRET` |
 | SSO | BFF | `ARTA_SSO_BYPASS_SECRET` |
 | Notifications | SSO | `NOTIFICATIONS_BYPASS_SECRET` |
+| Flags | BFF | `ARTA_FLAGS_BYPASS_SECRET` |
 | BFF, only in preview | Web | `EXPO_PUBLIC_BFF_BYPASS_SECRET` |
 
 The BFF is public in production, as browsers call it. Its previews keep Vercel's **Standard Protection**, and the web previews carry its secret. That is safe because the web previews are protected too. **Never set `EXPO_PUBLIC_BFF_BYPASS_SECRET` in production**, where anyone can read it.
