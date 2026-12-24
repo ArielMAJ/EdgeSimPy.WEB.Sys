@@ -41,7 +41,7 @@ jobs:
           ask() { curl -fsS -H 'Content-Type: application/json' "$API" -d "$1"; }
           ask '{"query":"mutation { registerRequest(input: { fullName: \"Zed Attacker\", email: \"zap@example.com\", password: \"Only-for-this-1\" }) { email } }"}'
           TOKEN=$(ask '{"query":"mutation { loginRequest(input: { email: \"zap@example.com\", password: \"Only-for-this-1\" }) { accessToken } }"}' | jq -er .data.loginRequest.accessToken)
-          echo "::add-mask::$TOKEN"
+          # Only good for this system, which ends with this run
           echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
           docker compose exec -T bff node -e '
             require("./dist/src/graphql").buildAppSchema().then((schema) => {
