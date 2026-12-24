@@ -91,3 +91,34 @@ test("light and dark can be dragged", async ({ page }) => {
   await page.getByRole("radio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
+
+test("the choice changes while it is dragged, before letting it go", async ({
+  person,
+  page,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/guide");
+  const choice = page.getByRole("radiogroup").last();
+  const options = choice.getByRole("radio");
+  await choice.scrollIntoViewIfNeeded();
+  const box = (await choice.boundingBox())!;
+  const part = box.width / (await options.count());
+  const y = box.y + box.height / 2;
+  const to = (options: number) =>
+    page.mouse.move(box.x + part * (0.5 + options), y, { steps: 8 });
+
+  await to(0);
+  await page.mouse.down();
+  await to(0.4);
+  await page.waitForTimeout(300);
+  await expect(options.nth(0)).toBeChecked();
+  await to(0.7);
+  await expect(options.nth(1)).toBeChecked();
+  // The same drag goes on
+  await to(2);
+  await expect(options.nth(2)).toBeChecked();
+  await to(0);
+  await expect(options.nth(0)).toBeChecked();
+  await page.mouse.up();
+  await expect(options.nth(0)).toBeChecked();
+});
