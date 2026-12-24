@@ -16,6 +16,8 @@ const background = (page: Page) =>
 
 /** Presses at one side, moves a part of the width and lets go. */
 async function drag(page: Page, target: Locator, from: number, to: number) {
+  // Waits until it stops: what is around may still be opening or closing
+  await target.hover();
   const box = (await target.boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width * from, y);
