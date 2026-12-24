@@ -88,7 +88,7 @@ test("simulations only run after confirming the email", async ({
   await expect(
     ask(
       "mutation ($input: RunInput!) { createRun(input: $input) { id } }",
-      { input: { scenarioId: scenarios[0].id, algorithm: "smms" } },
+      { input: { scenarioId: scenarios[0].id, algorithm: "ignis" } },
       token
     )
   ).rejects.toThrow("Confirm your email");

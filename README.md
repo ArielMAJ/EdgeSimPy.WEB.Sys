@@ -59,12 +59,12 @@ Each repository runs its own tests in every pull request. The pull request also 
 ### 2. **[EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Runs the EdgeSimPy simulator, exposing endpoints to run simulations.
+- **Role:** Runs the EdgeSimPy simulator, exposing endpoints to run simulations. The algorithms that people write run in a sandbox: the `sandbox` container here, and a virtual machine for each run online.
 
 ### 3. **[EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Keeps the accounts, their limits, and the metadata of their scenarios and runs.
+- **Role:** Keeps the accounts, their limits, their algorithms with every version, the metadata of their scenarios and runs, and who can see each one.
 
 ### 4. **[EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch)**
 

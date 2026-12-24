@@ -19,7 +19,7 @@ test("someone new compares two algorithms and watches one", async ({
     await expect(run).toBeEnabled({ timeout: 60_000 });
   }
 
-  await page.getByText(/^SMMS on/).click();
+  await page.getByText(/^Ignis v1 on/).click();
   await expect(button(page, "Play")).toBeVisible();
   await expect(page.getByText(/0 of 60/)).toBeVisible();
   for (let i = 0; i < 5; i++) await button(page, "Next step").click();
