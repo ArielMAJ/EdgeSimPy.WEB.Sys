@@ -121,6 +121,8 @@ services:
       LOGGER_API_KEY: ${LOGGER_API_KEY:-local-only-logger-key-change-it-on-servers}
       # It only downloads from and uploads to these addresses
       STORAGE_HOSTS: bff
+      # The algorithms of people run there, never here
+      SANDBOX_URL: http://sandbox:3000
       MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-4}
       RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-840}
     ports:
@@ -129,6 +131,22 @@ services:
     depends_on:
       logger:
         condition: service_healthy
+    networks: [default, isolated]
+
+  # Runs the code of people. It has no keys, no way out, and nothing to write on. Online,
+  # each run gets a virtual machine of its own instead
+  sandbox:
+    build: ./api
+    command: ["python", "-m", "src.sandbox.server"]
+    restart: unless-stopped
+    networks: [isolated]
+    read_only: true
+    tmpfs: ["/tmp:size=512m,noexec,nosuid,nodev"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 3g
+    cpus: 2
 
   logger:
     build: ./logger
@@ -323,3 +341,8 @@ volumes:
   notifications-data:
   flags-data:
   storage:
+
+networks:
+  # Only the simulator is in it, and it has no internet
+  isolated:
+    internal: true
