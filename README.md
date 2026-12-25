@@ -13,6 +13,8 @@
 
 The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simulating and analyzing Edge Computing environments. The system is composed of several independent services, each responsible for a specific aspect of the platform. Below is a high-level overview of the architecture and its main components.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ---
 
 ## Run everything
