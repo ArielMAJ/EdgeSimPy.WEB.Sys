@@ -193,7 +193,6 @@ services:
       POSTGRES_DATABASE: sso
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${SESSION_MINUTES:-720}
       # The links of the emails open the app
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}

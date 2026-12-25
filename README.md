@@ -180,10 +180,10 @@ Each service is its own Vercel project. These settings connect them:
 | Project | Settings |
 | --- | --- |
 | Web | `EXPO_PUBLIC_BFF_URL` |
-| BFF | `ARTA_SSO_URL`, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
+| BFF | `ARTA_SSO_URL`, `ARTA_SSO_API_KEY` when the SSO has many projects, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
 | Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY`, `CREDITS_API_URL`, `CREDITS_API_KEY` |
 | API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
-| SSO | `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, and `APP_URL` with the address of the web. Without them it sends no emails, and nobody has to confirm theirs |
+| SSO | `REDIS_URL` with TLS, without which nobody can log in, `PROJECTS` when it is for many, `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, and `APP_URL` with the address of the web. Without them it sends no emails, and nobody has to confirm theirs |
 | Flags | `PROJECTS`, with the SHA-256 of the key of the BFF, and the same Postgres settings. The BFF has `ARTA_FLAGS_URL` and `ARTA_FLAGS_API_KEY`. Without them every feature is off |
 | Notifications | `PROJECTS`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and the same Postgres settings |
 | Logger and Credits | `API_KEY` and the Postgres settings, with `DATABASE_ENABLE_CONNECTION_POOLING=false` |

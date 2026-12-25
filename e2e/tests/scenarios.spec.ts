@@ -1,9 +1,8 @@
 import { newPerson, register } from "../api.js";
-import { button, expect, logIn, simulateExample, test } from "../fixtures.js";
+import { button, createCity, expect, logIn, simulateExample, test } from "../fixtures.js";
 
 test("a city is created, changed and deleted", async ({ page, person }) => {
-  await button(page, "Create my own").click();
-  await button(page, "Use this city").click();
+  await createCity(page);
   await page.getByLabel("Name", { exact: true }).fill("Salvador centre");
   await button(page, "Save").click();
   await expect(page).toHaveURL(/scenarios$/);
