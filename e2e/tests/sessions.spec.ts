@@ -77,7 +77,7 @@ test("another tab of the same browser goes on with the new login", async ({
   await logIn(page, person);
 
   await other.getByRole("tab", { name: "Account" }).click();
-  await expect(other.getByText(person.email, { exact: true })).toBeVisible();
+  await expect(other.getByText(person.email, { exact: true }).first()).toBeVisible();
   await other.close();
 });
 

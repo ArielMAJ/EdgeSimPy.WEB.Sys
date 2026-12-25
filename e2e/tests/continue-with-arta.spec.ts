@@ -7,24 +7,17 @@ import {
   sessionOf,
   type Account,
 } from "../api.js";
-import { button, expect, logIn, test } from "../fixtures.js";
+import {
+  button,
+  expect,
+  haveArta,
+  logIn,
+  signUpToArta,
+  test,
+} from "../fixtures.js";
 
 /** Logging in to the app with the ARTA account, and connecting it to the account there. */
 
-/** Only the ARTA account, in its own pages */
-async function signUp(page: Page, { name, email, password }: Account) {
-  await page.getByLabel("Name and surname").fill(name);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await button(page, "Create account").click();
-}
-async function haveArta(page: Page, person: Account) {
-  await page.goto(`${SITE_URL}/signup`);
-  await signUp(page, person);
-  await page.goto(await linkIn(person.email, "Confirm"));
-  await button(page, "Confirm email").click();
-  await expect(page.getByText("Your email is confirmed")).toBeVisible();
-}
 const goOn = async (page: Page) => {
   await page.goto("/login");
   await button(page, "Continue with ARTA").click();
@@ -32,7 +25,8 @@ const goOn = async (page: Page) => {
 const isInside = async (page: Page, { email }: Account) => {
   await expect(page).not.toHaveURL(/login|3008/);
   await page.goto("/account");
-  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  // Also in the list of connected accounts
+  await expect(page.getByText(email, { exact: true }).first()).toBeVisible();
 };
 const logOut = async (page: Page) => {
   await button(page, "Log out").first().click();
@@ -47,7 +41,7 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await page.goto("/guide");
   await button(page, "Continue with ARTA").click();
   await page.getByRole("link", { name: "Create account" }).click();
-  await signUp(page, person);
+  await signUpToArta(page, person);
   await page.goto(await linkIn(person.email, "Confirm"));
   await button(page, "Confirm email").click();
   await page.getByRole("link", { name: "Continue to EdgeSimPy.Web" }).click();
@@ -55,7 +49,7 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await expect(page).toHaveURL(/\/guide$/);
   await isInside(page, person);
   // It is the only way in, so it stays
-  await expect(button(page, "Disconnect")).toBeDisabled();
+  await expect(button(page, "Disconnect ARTA account")).toBeDisabled();
 
   await logOut(page);
   await goOn(page);
@@ -77,7 +71,9 @@ test("who already has an account here connects both with its password", async ({
   await haveArta(page, arta);
   await goOn(page);
   await button(page, "Continue").click();
-  await expect(page.getByText("You already have an account here")).toBeVisible();
+  await expect(
+    page.getByText("You already have an account here")
+  ).toBeVisible();
 
   // The email alone, or the password of the other account, opens nothing
   const password = page.getByLabel("Password of your account here");
@@ -100,11 +96,13 @@ test("who already has an account here connects both with its password", async ({
   await page.evaluate(() => localStorage.clear());
   await logIn(page, person);
   await page.goto("/account");
-  await button(page, "Disconnect").click();
+  await button(page, "Disconnect ARTA account").click();
   await expect(button(page, "Connect ARTA account")).toBeVisible();
   await logOut(page);
   await goOn(page);
-  await expect(page.getByText("You already have an account here")).toBeVisible();
+  await expect(
+    page.getByText("You already have an account here")
+  ).toBeVisible();
 });
 
 test("an ARTA account with another email is connected from the account page", async ({
@@ -121,7 +119,7 @@ test("an ARTA account with another email is connected from the account page", as
   await page.getByLabel("Password of your account here").fill(here.password);
   await button(page, "Connect the accounts").click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(button(page, "Disconnect")).toBeVisible();
+  await expect(button(page, "Disconnect ARTA account")).toBeVisible();
   await logOut(page);
   await goOn(page);
   await isInside(page, here);

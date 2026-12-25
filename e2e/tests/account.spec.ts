@@ -20,7 +20,7 @@ test("someone creates an account, leaves and comes back", async ({ page }) => {
   await expect(page.getByText("Start here")).toBeVisible();
 
   await page.goto("/account");
-  await expect(page.getByText(person.email, { exact: true })).toBeVisible();
+  await expect(page.getByText(person.email, { exact: true }).first()).toBeVisible();
   await expect(page.getByText("First credits")).toBeVisible();
   await button(page, "Log out").click();
   await expect(page).toHaveURL(/login/);
