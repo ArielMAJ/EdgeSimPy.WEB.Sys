@@ -1,4 +1,4 @@
-import { ADMINS } from "../api.js";
+import { ADMINS, ask, sessionIn } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
 test("an admin finds a person and gives credits", async ({
@@ -37,14 +37,18 @@ test("an admin changes and hides an algorithm that comes with the app", async ({
   const admin = await context.newPage();
   await logIn(admin, ADMINS.page);
   await admin.goto("/algorithms/faticanti");
-  await expect(admin.getByText(/^It comes with the app\. What you save/)).toBeVisible();
+  await expect(
+    admin.getByText(/^It comes with the app\. If you change/)
+  ).toBeVisible();
   await expect(button(admin, "Delete algorithm")).toHaveCount(0);
 
   const described = async (text: string) => {
     await button(admin, "Name and description").click();
     await admin.getByRole("textbox", { name: "Description" }).fill(text);
     await button(admin, "Save").last().click();
-    await expect(admin.getByRole("textbox", { name: "Description" })).toHaveCount(0);
+    await expect(
+      admin.getByRole("textbox", { name: "Description" })
+    ).toHaveCount(0);
   };
   const show = async (who: "Only who I choose" | "Everyone here") => {
     await button(admin, "Share").click();
@@ -61,7 +65,9 @@ test("an admin changes and hides an algorithm that comes with the app", async ({
   await expect(button(page, "Name and description")).toHaveCount(0);
 
   await show("Only who I choose");
-  await expect(admin.getByText(/^Only admins and the people below/)).toBeVisible();
+  await expect(
+    admin.getByText(/^Only admins and the people below/)
+  ).toBeVisible();
   await button(admin, "Save").last().click();
   await expect(admin.getByText("Hidden: only admins see it")).toBeVisible();
   await page.reload();
@@ -125,4 +131,21 @@ test("an account has limits of its own until they are restored", async ({
   await expect(admin.getByText(person.email)).toHaveCount(2);
   await limitIs(everyone);
   await context.close();
+});
+
+test("not even an admin saves a version of what comes with the app", async ({
+  page,
+}) => {
+  await logIn(page, ADMINS.page);
+  await page.goto("/algorithms/ignis");
+  await expect(button(page, "Save as my copy")).toBeVisible();
+  await expect(button(page, "Save version")).toHaveCount(0);
+  const save = ask(
+    `mutation ($input: VersionInput!) {
+      saveAlgorithmVersion(id: "ignis", input: $input) { latestVersion }
+    }`,
+    { input: { code: "x = 1", basedOnVersion: 1 } },
+    await sessionIn(page)
+  );
+  await expect(save).rejects.toThrow("Make a copy to change its code");
 });

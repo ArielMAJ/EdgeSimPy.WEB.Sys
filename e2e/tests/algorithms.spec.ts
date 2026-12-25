@@ -137,6 +137,39 @@ test("a simulation says its version, and is shared with only one person", async 
   await other.context().close();
 });
 
+test("changing an algorithm that comes with the app makes a copy", async ({
+  page,
+  person,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/algorithms/thea");
+  await expect(page.getByText(/This algorithm isn't yours/)).toBeVisible();
+  // The editor only has the lines that are seen
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.insertText("# Mine\n");
+  await button(page, "Save as my copy").click();
+  await page.getByLabel("What changed").fill("Only a note");
+  await button(page, "Save as my copy").last().click();
+
+  await expect(page).not.toHaveURL(/thea$/);
+  await expect(
+    page.getByText(
+      "This is your own copy, made from Thea v1. The original didn't change."
+    )
+  ).toBeVisible();
+  await expect(page.getByText("Based on Thea v1")).toBeVisible();
+  await expect(editor(page)).toContainText("# Mine");
+  await page.getByRole("radio", { name: "History" }).click();
+  await expect(
+    page.getByText("v1  Changed from Thea v1: Only a note").first()
+  ).toBeVisible();
+  // The one that came with the app is the same
+  await page.goto("/algorithms/thea");
+  await expect(editor(page)).toContainText("Weighs delay");
+  await expect(editor(page)).not.toContainText("# Mine");
+});
+
 test("code that tries to leave the simulation ends only its own run", async ({
   page,
   person,
