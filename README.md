@@ -68,6 +68,8 @@ Every pull request, and every week, also goes through security checks:
 - **Language:** Python (FastAPI)
 - **Role:** Runs the EdgeSimPy simulator, exposing endpoints to run simulations. The algorithms that people write run in a sandbox: the `sandbox` container here, and a virtual machine for each run online.
 
+Thea, Argos and Faticanti aren't in it. They were adapted from code under the GPL-3.0, so they are in **[EdgeSimPy.Algorithms](https://github.com/ArielMAJ/EdgeSimPy.Algorithms)**, with that license. EdgeSimPy.Orch reads them from there, and they run like the ones of people.
+
 ### 3. **[EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger)**
 
 - **Language:** Python (FastAPI)
