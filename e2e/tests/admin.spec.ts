@@ -1,4 +1,4 @@
-import { ADMIN } from "../api.js";
+import { ADMINS } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
 test("an admin finds a person and gives credits", async ({
@@ -12,7 +12,7 @@ test("an admin finds a person and gives credits", async ({
 
   const context = await browser.newContext();
   const admin = await context.newPage();
-  await logIn(admin, ADMIN);
+  await logIn(admin, ADMINS.page);
   await admin.getByRole("tab", { name: "Admin" }).click();
   await admin.getByLabel("Search").fill(person.email);
   // Other tests create people at the same time

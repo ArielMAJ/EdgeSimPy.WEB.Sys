@@ -19,8 +19,9 @@ permissions:
 env:
   # ARTA.SSO is private, and this is the service that does its job online
   SSO_PATH: ./login
-  # The first account, which the tests create before anything else
-  ADMIN_USER_IDS: "1"
+  # The first accounts, which the tests create before anything else
+  ADMIN_USER_IDS: "1,2,3"
+  LIMITS_MULTIPLIER: "3"
 
 jobs:
   test:
