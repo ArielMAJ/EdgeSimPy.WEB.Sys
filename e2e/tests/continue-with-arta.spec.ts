@@ -68,6 +68,30 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await isInside(page, person);
 });
 
+test("who came with ARTA adds a password, and then can disconnect it", async ({
+  page,
+}) => {
+  const person = newPerson();
+  await haveArta(page, person);
+  await goOn(page);
+  await button(page, "Continue").click();
+  await isInside(page, person);
+  await button(page, "Add password").click();
+  await expect(page.getByText(/^We sent a link to/)).toBeVisible();
+
+  await page.goto(await linkIn(person.email, "Choose a new password"));
+  const here = { ...person, password: "Another-for-tests-2!" };
+  await page.getByLabel("New password").fill(here.password);
+  await button(page, "Change password").click();
+  await expect(page.getByText(/^Your password was changed/)).toBeVisible();
+
+  await logIn(page, here);
+  await page.goto("/account");
+  await expect(button(page, "Add password")).toHaveCount(0);
+  await button(page, "Disconnect ARTA account").click();
+  await expect(button(page, "Connect ARTA account")).toBeVisible();
+});
+
 test("who already has an account here connects both with its password", async ({
   page,
 }) => {
