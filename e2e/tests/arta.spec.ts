@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
-  SITE_ADMIN,
+  SSO_ADMIN_KEY,
   SITE_URL,
   SSO_URL,
   linkIn,
@@ -103,54 +103,43 @@ test("someone deletes the ARTA account, and the one of the app stays", async ({
   await sessionOf(person);
 });
 
-test("an admin of the site creates an app, and its key works in the SSO until it is turned off", async ({
-  page,
-}) => {
-  await signUp(page, SITE_ADMIN);
-  await page.goto(`${SITE_URL}/admin`);
-  await expect(page.getByText("This page doesn't exist")).toBeVisible();
-  await page.goto(await linkIn(SITE_ADMIN.email, "Confirm"));
-  await button(page, "Confirm email").click();
-  await expect(page.getByText("Your email is confirmed")).toBeVisible();
-  await page.goto(`${SITE_URL}/admin`);
-  await page.getByLabel("Your password").fill(SITE_ADMIN.password);
-  await button(page, "Continue").click();
-  // Registered when the system started. Nothing of it changes here, as everyone uses it
-  await expect(page.getByRole("link", { name: /^EdgeSimPy\.Web/ })).toBeVisible();
-
+test("the backoffice creates an app, and its key works in the SSO until it is turned off", async () => {
+  const send = (method: string, path: string, body?: object, key = SSO_ADMIN_KEY) =>
+    fetch(`${SSO_URL}${path}`, {
+      method,
+      headers: { "API-KEY": key, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+  const by = "arta:e2e";
   const id = `e2e-${Date.now()}`;
-  await page.getByLabel("Id").fill(id);
-  await page.getByLabel("Name").fill(id);
-  await page.getByLabel("Address").fill("https://made.example.com");
-  await button(page, "Create app").click();
-  const key = await page.locator("code.key").innerText();
-  const ask = () =>
-    fetch(`${SSO_URL}/auth/methods`, { headers: { "API-KEY": key } });
+  const url = "https://made.example.com";
+  // Not even the key of an app does this
+  expect((await send("GET", "/projects", undefined, "wrong")).status).toBe(403);
+  const { key } = await (
+    await send("POST", "/projects", { id, name: id, url, by })
+  ).json();
+  const ask = () => send("GET", "/auth/methods", undefined, key);
   expect(await (await ask()).json()).toEqual({ methods: ["password"] });
+  expect((await send("GET", "/projects", undefined, key)).status).toBe(403);
 
   // Its accounts are only its own
   const person = newPerson();
-  const made = await fetch(`${SSO_URL}/user/register`, {
-    method: "POST",
-    headers: { "API-KEY": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ ...person, send_email: false }),
-  });
+  const made = await send(
+    "POST",
+    "/user/register",
+    { ...person, send_email: false },
+    key
+  );
   expect(made.status).toBe(200);
   await expect(sessionOf(person)).rejects.toThrow("Invalid email or password.");
 
-  await button(page, "Turn off").click();
-  await expect(button(page, "Turn on")).toBeVisible();
+  const off = { is_active: false, by };
+  expect((await send("PUT", `/projects/${id}/active`, off)).status).toBe(204);
   expect((await ask()).status).toBe(403);
-
-  // It leaves no admin behind, so that this can run again
-  await page.goto(`${SITE_URL}/delete-account`);
-  await page.getByLabel("Your password").fill(SITE_ADMIN.password);
-  await button(page, "Delete my account forever").click();
-  await expect(page.getByText("Your account was deleted")).toBeVisible();
 });
 
 test("the site has only its pages, and the SSO only answers to who has a key", async () => {
-  for (const path of ["/auth/token", "/user/me", "/user/register", "/docs"]) {
+  for (const path of ["/auth/token", "/user/me", "/projects", "/admin", "/docs"]) {
     expect((await fetch(`${SITE_URL}${path}`)).status).toBe(404);
   }
   for (const key of ["", "wrong"]) {
