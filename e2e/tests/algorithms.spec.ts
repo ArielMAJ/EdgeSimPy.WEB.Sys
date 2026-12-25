@@ -12,10 +12,7 @@ const row = (page: Page, name: string) =>
 async function create(page: Page, name: string) {
   await page.goto("/algorithms/new");
   await page.getByLabel("Name", { exact: true }).fill(name);
-  // An earlier app only showed the code after this
-  await button(page, "Create and open the editor")
-    .or(button(page, "Save version"))
-    .click();
+  await button(page, "Save version").click();
   await expect(page).not.toHaveURL(/new$/);
   await expect(editor(page)).toContainText("def algorithm(parameters):");
 }

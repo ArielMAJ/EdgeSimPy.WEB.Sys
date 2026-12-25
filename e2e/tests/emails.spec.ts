@@ -8,7 +8,7 @@ import {
   sessionIn,
   sessionOf,
 } from "../api.js";
-import { button, expect, logIn, test } from "../fixtures.js";
+import { button, createCity, expect, logIn, test } from "../fixtures.js";
 
 const NOTICE = /^Confirm your email to run simulations/;
 
@@ -162,4 +162,113 @@ test("someone who forgot the password chooses a new one", async ({
     await page.reload();
     await expect(page).toHaveURL(/login/, { timeout: 3_000 });
   }).toPass({ timeout: 60_000 });
+});
+
+test("who something is shared with gets its link by email", async ({
+  page,
+  person,
+  browser,
+}) => {
+  const friend = newPerson("Bia Lima");
+  // Someone new, who gets the email to confirm the account too
+  await sendEmailsTo(friend.email);
+  await register(friend);
+  await createCity(page);
+  await page.getByLabel("Name", { exact: true }).fill("Salvador");
+  await button(page, "Save").click();
+  await button(page, "Share").click();
+  await page.getByLabel("Email of the person").fill(friend.email);
+  await button(page, "Save").last().click();
+  await expect(page.getByLabel("Email of the person")).toHaveCount(0);
+
+  // The link asks for a login first, and then opens what was shared
+  const link = await linkIn(friend.email, "Something was shared with you");
+  expect(link).toMatch(/\/scenarios\/[\w-]+$/);
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.goto(link);
+  await other.getByLabel("Email").fill(friend.email);
+  await other.getByLabel("Password", { exact: true }).fill(friend.password);
+  await button(other, "Log in").click();
+  await expect(other).toHaveURL(link);
+  // Until the email is confirmed, it could be of anyone
+  await expect(other.getByText(/confirm your email first/)).toBeVisible();
+  const mail = await context.newPage();
+  await mail.goto(await linkIn(friend.email, "Confirm"));
+  await expect(mail.getByText(/Your email is confirmed/)).toBeVisible();
+  await mail.close();
+  await expect(async () => {
+    await other.goto(link);
+    await expect(other.getByText(/by Ana Souza/)).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 60_000 });
+
+  // Someone else with the same link only knows that it can't be opened
+  const stranger = newPerson("Caio Reis");
+  await register(stranger);
+  const third = await (await browser.newContext()).newPage();
+  await logIn(third, stranger);
+  await third.goto(link);
+  await expect(third.getByText("You can't open this")).toBeVisible();
+  await expect(third.getByText("Salvador")).toHaveCount(0);
+  await third.context().close();
+  await context.close();
+});
+
+test("everyone sees an algorithm, and its paper, after an admin approves it", async ({
+  page,
+  person,
+  browser,
+}) => {
+  const TITLE = "A Paper About Room";
+  await sendEmailsTo(ADMINS.emails.email);
+  await page.goto("/algorithms/new");
+  await page.getByLabel("Name", { exact: true }).fill(`Room of ${person.email}`);
+  await button(page, "Save version").click();
+  await expect(page).not.toHaveURL(/new$/);
+  const address = page.url();
+
+  const askToPublish = async () => {
+    await button(page, "Share").click();
+    await page.getByRole("radio", { name: "Everyone here" }).click();
+    await page.getByLabel("Title").fill(TITLE);
+    await page.getByLabel("Authors").fill("Ana Souza");
+    await page.getByLabel("Abstract").fill("It says where there is room.");
+    await button(page, "Ask to publish").click();
+    await expect(page.getByText(/An admin still has to answer/)).toBeVisible();
+    await button(page, "Close").last().click();
+  };
+  await askToPublish();
+  const stranger = newPerson("Caio Reis");
+  await register(stranger);
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await logIn(other, stranger);
+  await other.goto(address);
+  await expect(other.getByText("You can't open this")).toBeVisible();
+
+  const link = await linkIn(ADMINS.emails.email, "waiting for your approval");
+  const admin = await (await browser.newContext()).newPage();
+  await logIn(admin, ADMINS.emails);
+  await admin.goto(link);
+  await expect(admin.getByText(TITLE).first()).toBeVisible();
+  await button(admin, "Refuse").first().click();
+  await admin.getByLabel("Why").fill("Say what it is for.");
+  await button(admin, "Refuse").last().click();
+  await expect(admin.getByText(TITLE)).toHaveCount(0);
+
+  await button(page, "Share").click();
+  await page.getByRole("radio", { name: "Everyone here" }).click();
+  await expect(page.getByText(/Say what it is for\./)).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue(TITLE);
+  await button(page, "Close").last().click();
+  await askToPublish();
+  await admin.reload();
+  await button(admin, "Approve").first().click();
+  await expect(admin.getByText(TITLE)).toHaveCount(0);
+  await admin.context().close();
+
+  await other.reload();
+  await other.getByText(TITLE).click();
+  await expect(other.getByText("It says where there is room.")).toBeVisible();
+  await context.close();
 });
