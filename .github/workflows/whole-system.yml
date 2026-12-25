@@ -50,8 +50,8 @@ jobs:
           git -C "$SERVICE" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
           git -C "$SERVICE" log -1 --oneline
 
-      - name: Start everything
-        run: docker compose up --build --wait --quiet-pull
+      - name: Start everything as it was before the apps had accounts of their own
+        run: docker compose -f docker-compose.yaml -f docker-compose.before.yaml up --build --wait --quiet-pull
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -68,6 +68,11 @@ jobs:
             timeout 150 npx playwright install chromium && exit 0
           done
           exit 1
+
+      - name: Create accounts, and then register the app as in production
+        run: |
+          (cd e2e && npm run before)
+          docker compose up --wait
 
       - name: Use the app in a browser
         working-directory: e2e
