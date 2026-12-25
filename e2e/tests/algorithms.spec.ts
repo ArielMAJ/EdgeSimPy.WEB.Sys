@@ -1,6 +1,6 @@
 import { readFile } from "fs/promises";
 import type { Page } from "@playwright/test";
-import { ask, newPerson, register, sessionOf } from "../api.js";
+import { ask, newPerson, register, sessionIn } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
 const editor = (page: Page) => page.locator(".cm-content");
@@ -139,9 +139,10 @@ test("a simulation says its version, and is shared with only one person", async 
 });
 
 test("code that tries to leave the simulation ends only its own run", async ({
+  page,
   person,
 }) => {
-  const token = await sessionOf(person);
+  const token = await sessionIn(page);
   const { savedAlgorithms, scenarios } = await ask(
     "{ savedAlgorithms { id } scenarios(scope: available) { id } }",
     {},

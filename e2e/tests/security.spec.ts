@@ -1,4 +1,4 @@
-import { ADMIN, ask, newPerson, register, sessionOf } from "../api.js";
+import { ADMINS, ask, newPerson, register, sessionOf } from "../api.js";
 import { button, expect, test } from "../fixtures.js";
 
 const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
@@ -62,7 +62,7 @@ test("errors don't tell how the system is made", async () => {
 test("someone else sees and changes nothing", async () => {
   const person = newPerson();
   await register(person);
-  const [hers, other] = [await sessionOf(ADMIN), await sessionOf(person)];
+  const [hers, other] = [await sessionOf(ADMINS.security), await sessionOf(person)];
   const code = "def algorithm(parameters):\n    pass\n";
   const { createAlgorithm } = await ask(
     "mutation ($input: NewAlgorithmInput!) { createAlgorithm(input: $input) { id } }",
@@ -110,13 +110,13 @@ test("the login says the same with and without an account", async () => {
   const tryWith = async (email: string) => {
     const started = Date.now();
     const error = await sessionOf({
-      ...ADMIN,
+      ...ADMINS.security,
       email,
       password: "Wr0ng#one",
     }).catch(({ message }) => message);
     return { error, time: Date.now() - started };
   };
-  const known = await tryWith(ADMIN.email);
+  const known = await tryWith(ADMINS.security.email);
   const unknown = await tryWith(newPerson().email);
   expect(unknown.error).toBe(known.error);
   expect(Math.abs(unknown.time - known.time)).toBeLessThan(400);

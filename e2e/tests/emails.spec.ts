@@ -1,10 +1,11 @@
 import {
-  ADMIN,
+  ADMINS,
   ask,
   linkIn,
   newPerson,
   register,
   sendEmailsTo,
+  sessionIn,
   sessionOf,
 } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
@@ -26,7 +27,7 @@ test("an admin turns emails on for one person", async ({ browser, page }) => {
   const [chosen, other] = [newPerson(), newPerson("Bia Lima")];
   const context = await browser.newContext();
   const admin = await context.newPage();
-  await logIn(admin, ADMIN);
+  await logIn(admin, ADMINS.emails);
   await admin.getByRole("tab", { name: "Admin" }).click();
   await expect(admin.getByText("Off for everyone")).toBeVisible();
   await button(admin, "Change Emails").click();
@@ -83,7 +84,7 @@ test("simulations only run after confirming the email", async ({
   await expect(page.getByText("Confirm your email to start.")).toBeVisible();
   await expect(button(page, "Start simulation")).toBeDisabled();
   // And the server refuses it too, not only the page
-  const token = await sessionOf(person);
+  const token = await sessionIn(page);
   const { scenarios } = await ask("{ scenarios { id } }", {}, token);
   await expect(
     ask(

@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 /** What the tests need that isn't what they test, done without the browser. */
 const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
 const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
@@ -8,11 +10,22 @@ export interface Account {
   password: string;
 }
 
-/** Its number has to be in ADMIN_USER_IDS. It is 1 when the system is new. */
-export const ADMIN: Account = {
+const admin = (what: string): Account => ({
   name: "Ada Admin",
-  email: "e2e-admin@example.com",
+  email: `e2e-admin-${what}@example.com`,
   password: "Only-for-tests-1!",
+});
+
+/**
+ * Each account has one login, so what runs at the same time needs different ones. Their
+ * numbers have to be in ADMIN_USER_IDS. They are 1, 2 and 3 when the system is new.
+ */
+export const ADMINS = {
+  /** In the browser */
+  page: admin("page"),
+  /** Only turns emails on and off */
+  emails: admin("emails"),
+  security: admin("security"),
 };
 
 export async function ask(query: string, variables: object, token?: string) {
@@ -49,7 +62,7 @@ export async function sendEmailsTo(...people: string[]) {
         excludedPeople: [],
       },
     },
-    await sessionOf(ADMIN)
+    await sessionOf(ADMINS.emails)
   );
 }
 
@@ -76,6 +89,10 @@ export async function sessionOf({ email, password }: Account): Promise<string> {
   );
   return loginRequest.accessToken;
 }
+
+/** The login of a page. Another one, with `sessionOf`, would end it. */
+export const sessionIn = (page: Page): Promise<string> =>
+  page.evaluate(() => localStorage.getItem("edgesimpy.session")!);
 
 export async function isAdmin(account: Account): Promise<boolean> {
   const { currentUser } = await ask(

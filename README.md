@@ -32,7 +32,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=3 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
