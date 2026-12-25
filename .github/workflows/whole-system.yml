@@ -22,7 +22,7 @@ env:
   ADMIN_EMAILS: e2e-admin-emails@example.com
   SITE_ADMINS: e2e-admin-site@example.com
   MAX_ACCOUNTS: "300"
-  LIMITS_MULTIPLIER: "3"
+  LIMITS_MULTIPLIER: "5"
 
 jobs:
   test:
