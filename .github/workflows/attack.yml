@@ -59,10 +59,15 @@ jobs:
 
       - name: See if it was logged in until the end
         run: |
-          curl -sS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
-            -d '{"query":"{ currentUser { email } }"}' | tee zap/end.json
-          jq -e '.data.currentUser.email == "zap@example.com"' zap/end.json && exit
-          # Says why, as the scan may have changed the account or left a service busy
+          # The limits of requests are still counting what the scan just did
+          for wait in 0 20 60; do
+            sleep $wait
+            curl -sS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
+              -d '{"query":"{ currentUser { email } }"}' | tee zap/end.json
+            jq -e '.data.currentUser.email == "zap@example.com"' zap/end.json && exit
+          done
+          # Says why, as the scan may have changed the account
+          echo "::error::$(head -c 500 zap/end.json)"
           docker compose logs --no-color --tail 40 sso bff
           exit 1
 
