@@ -1,5 +1,6 @@
 import {
   ADMINS,
+  BFF_URL,
   ask,
   linkIn,
   newPerson,
@@ -234,8 +235,11 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
     await page.getByLabel("Authors").fill("Ana Souza");
     await page.getByLabel("Abstract").fill("It says where there is room.");
     await button(page, "Ask to publish").click();
-    await expect(page.getByText(/An admin still has to answer/)).toBeVisible();
-    await button(page, "Close").last().click();
+    // The first and every other time, it ends with the link and a way out
+    await expect(page.getByText("Waiting for an admin", { exact: true })).toBeVisible();
+    await expect(button(page, "Copy link").last()).toBeVisible();
+    await button(page, "OK").click();
+    await expect(page.getByLabel("Abstract")).toHaveCount(0);
   };
   await askToPublish();
   const stranger = newPerson("Caio Reis");
@@ -243,8 +247,16 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   const context = await browser.newContext();
   const other = await context.newPage();
   await logIn(other, stranger);
+  // Until then it opens by its link, and isn't listed
   await other.goto(address);
-  await expect(other.getByText("You can't open this")).toBeVisible();
+  await expect(other.getByText(/Until then, it opens only by its link/)).toBeVisible();
+  const preview = async () =>
+    (await fetch(`${BFF_URL}/preview${new URL(address).pathname}`)).text();
+  expect(await preview()).toContain(`Paper: ${TITLE}, by Ana Souza`);
+  await other.goto("/algorithms");
+  await other.getByRole("radio", { name: "Public" }).click();
+  await other.getByLabel("Search").fill(person.email);
+  await expect(other.getByText("Nothing", { exact: false }).first()).toBeVisible();
 
   const link = await linkIn(ADMINS.emails.email, "waiting for your approval");
   const admin = await (await browser.newContext()).newPage();
@@ -255,7 +267,12 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await admin.getByLabel("Why").fill("Say what it is for.");
   await button(admin, "Refuse").last().click();
   await expect(admin.getByText(TITLE)).toHaveCount(0);
+  // Refused, the link closes, and its preview says nothing about it
+  await other.goto(address);
+  await expect(other.getByText("You can't open this")).toBeVisible();
+  expect(await preview()).not.toContain(person.email);
 
+  await page.reload();
   await button(page, "Share").click();
   await page.getByRole("radio", { name: "Everyone here" }).click();
   await expect(page.getByText(/Say what it is for\./)).toBeVisible();

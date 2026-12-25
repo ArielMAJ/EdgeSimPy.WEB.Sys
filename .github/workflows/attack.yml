@@ -15,7 +15,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SSO_PATH: ./login
   ZAP: zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
   API: http://localhost:5001/graphql
 
@@ -60,8 +59,12 @@ jobs:
 
       - name: See if it was logged in until the end
         run: |
-          curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
-            -d '{"query":"{ currentUser { email } }"}' | jq -e '.data.currentUser.email == "zap@example.com"'
+          curl -sS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
+            -d '{"query":"{ currentUser { email } }"}' | tee zap/end.json
+          jq -e '.data.currentUser.email == "zap@example.com"' zap/end.json && exit
+          # Says why, as the scan may have changed the account or left a service busy
+          docker compose logs --no-color --tail 40 sso bff
+          exit 1
 
       - name: Look at the app
         if: always()

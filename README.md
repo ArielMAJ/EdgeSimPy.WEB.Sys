@@ -13,13 +13,15 @@
 
 The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simulating and analyzing Edge Computing environments. The system is composed of several independent services, each responsible for a specific aspect of the platform. Below is a high-level overview of the architecture and its main components.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ---
 
 ## Run everything
 
-You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is the one online.
+You need Docker with Compose and `make`.
 
-With that one, people can confirm their emails and reset their passwords. That starts turned off: an admin turns it on in **Admin > Features**. They also get an email when something is shared with them, and the addresses in `ADMIN_EMAILS` when someone asks to show an algorithm to everyone. No email is really sent: open the mailbox in http://localhost:8025 to see them. The browser tests read it too.
+People can confirm their emails and reset their passwords, which starts turned off: an admin turns it on in **Admin > Features**. They also get an email when something is shared with them, and the addresses in `ADMIN_EMAILS` when someone asks to show an algorithm to everyone. No email is really sent: open the mailbox in http://localhost:8025 to see them. The browser tests read it too.
 
 ```sh
 git clone https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys.git
@@ -32,14 +34,14 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
-The version of each service is the one of its submodule. EdgeSimPy.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here. The version of the public SSO is in `login.version`.
+The version of each service is the one of its submodule. EdgeSimPy.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here.
 
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 

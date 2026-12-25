@@ -55,6 +55,53 @@ test("a city is drawn at random, all of it or only a part, and undone", async ({
   await expect(button(page, "Undo")).toBeDisabled();
 });
 
+test("the size of a city changes in the map, keeps what it has, and it runs", async ({
+  page,
+  person,
+}) => {
+  await page.goto("/scenarios/new");
+  await tab(page, "Map").click();
+  const first = await download(page);
+  await button(page, "More: Places across").click();
+  const wider = await download(page);
+  expect(wider.BaseStation).toHaveLength(first.BaseStation.length + 4);
+  expect(wider.User).toEqual(first.User);
+  expect(wider.EdgeServer).toEqual(first.EdgeServer);
+
+  // What was at the edges moves, and nothing is lost
+  await page.getByLabel("Places across", { exact: true }).fill("2");
+  await page.getByLabel("Places down", { exact: true }).fill("3");
+  await page.getByLabel("Name", { exact: true }).click();
+  await expect(page.getByText(/^What was in the places you removed/)).toBeVisible();
+  const smaller = await download(page);
+  expect(smaller.BaseStation).toHaveLength(2 * 3 + 1);
+  expect(smaller.User).toHaveLength(first.User.length);
+  expect(smaller.EdgeServer).toHaveLength(first.EdgeServer.length);
+
+  // Growing it again brings it back, and going back is one step
+  await page.getByLabel("Places across", { exact: true }).fill("4");
+  await page.getByLabel("Places down", { exact: true }).fill("4");
+  await page.getByLabel("Name", { exact: true }).click();
+  expect(await download(page)).toEqual(first);
+  await button(page, "Less: Places across").click();
+  await button(page, "Less: Places down").click();
+  await button(page, "Undo").click();
+  expect(await download(page)).toEqual(first);
+
+  // The random page says that it leaves this city alone
+  await button(page, "Less: Places across").click();
+  await tab(page, "Random").click();
+  await expect(page.getByText(/^Choosing here doesn't change your city/)).toBeVisible();
+  await expect(button(page, "Draw a new city like this")).toBeVisible();
+
+  await page.getByLabel("Name", { exact: true }).fill("Small city");
+  await button(page, "Save").click();
+  await expect(page).toHaveURL(/scenarios$/);
+  await button(page, "Simulate").first().click();
+  await button(page, "Start simulation").click();
+  await expect(button(page, "Play")).toBeVisible({ timeout: 60_000 });
+});
+
 test("a saved city opens in the same page, and any part is changed by hand", async ({
   page,
   person,
@@ -85,6 +132,8 @@ test("on a phone the whole city is in sight, and comes closer", async ({
   const map = page.locator('svg[aria-label^="Map with"]');
   await expect(map).toBeVisible();
   const box = async () => (await map.boundingBox())!;
+  // It may begin near the bottom of the screen
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const all = await box();
   expect(all.x).toBeGreaterThanOrEqual(0);
   expect(all.x + all.width).toBeLessThanOrEqual(390);
