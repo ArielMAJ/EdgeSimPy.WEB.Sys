@@ -85,6 +85,8 @@ test("on a phone the whole city is in sight, and comes closer", async ({
   const map = page.locator('svg[aria-label^="Map with"]');
   await expect(map).toBeVisible();
   const box = async () => (await map.boundingBox())!;
+  // It may begin near the bottom of the screen
+  await map.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const all = await box();
   expect(all.x).toBeGreaterThanOrEqual(0);
   expect(all.x + all.width).toBeLessThanOrEqual(390);

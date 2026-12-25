@@ -1,7 +1,7 @@
 CONTAINER_ENGINE := $(shell which podman || which docker)
 COMPOSE := $(CONTAINER_ENGINE) compose
 
-# Settings such as SSO_PATH can also come from .env
+# Settings can also come from .env
 -include .env
 export
 
@@ -11,26 +11,20 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
-	@git submodule update --init api bff logger notifications orch web
+	@git submodule update --init api bff logger notifications orch sso web
 	@for service in credits=EdgeSimPy.Credits flags=ARTA.Flags; do \
 		folder=$${service%=*}; version=$$(cat $$folder.version); \
 		test -d $$folder/.git || git clone --quiet https://github.com/ArielMAJ/$${service#*=}.git $$folder || exit 1; \
 		cd $$folder && { git cat-file -e "$$version^{commit}" 2>/dev/null || git fetch --quiet; } \
 			&& git -c advice.detachedHead=false checkout --quiet "$$version" && cd .. || exit 1; \
 	done
-	@test "$(SSO_PATH)" != "./login" || { \
-		{ test -d login/.git || git clone --quiet https://github.com/ArielMAJ/ARTA.Login.git login; } \
-		&& cd login && { git cat-file -e "$$(cat ../login.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
-		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../login.version)"; }
-	@test "$(or $(SSO_PATH),./sso)" != "./sso" || git submodule update --init sso || { \
-		echo "ARTA.SSO is private. Ask for access, or set SSO_PATH to a service with the same endpoints."; exit 1; }
 
 .PHONY: check
 check: ## Use the running system from sign up to results, and say if something is wrong.
 	$(COMPOSE) run --rm check
 
 .PHONY: e2e
-e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3, LIMITS_MULTIPLIER=3 and SSO_PATH=./login.
+e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3 and LIMITS_MULTIPLIER=3.
 	cd e2e && npm ci && npx playwright install chromium && npm test
 
 .PHONY: logs
