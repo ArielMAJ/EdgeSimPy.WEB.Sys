@@ -55,7 +55,7 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await expect(page).toHaveURL(/\/guide$/);
   await isInside(page, person);
   // It is the only way in, so it stays
-  await expect(button(page, "Disconnect")).toBeDisabled();
+  await expect(button(page, "Disconnect ARTA account")).toBeDisabled();
 
   await logOut(page);
   await goOn(page);
@@ -100,7 +100,7 @@ test("who already has an account here connects both with its password", async ({
   await page.evaluate(() => localStorage.clear());
   await logIn(page, person);
   await page.goto("/account");
-  await button(page, "Disconnect").click();
+  await button(page, "Disconnect ARTA account").click();
   await expect(button(page, "Connect ARTA account")).toBeVisible();
   await logOut(page);
   await goOn(page);
@@ -121,7 +121,7 @@ test("an ARTA account with another email is connected from the account page", as
   await page.getByLabel("Password of your account here").fill(here.password);
   await button(page, "Connect the accounts").click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(button(page, "Disconnect")).toBeVisible();
+  await expect(button(page, "Disconnect ARTA account")).toBeVisible();
   await logOut(page);
   await goOn(page);
   await isInside(page, here);
