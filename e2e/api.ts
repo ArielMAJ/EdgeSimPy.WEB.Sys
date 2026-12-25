@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 /** What the tests need that isn't what they test, done without the browser. */
-const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
+export const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
 const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
 
 export interface Account {
