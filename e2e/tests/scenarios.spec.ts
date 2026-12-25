@@ -37,6 +37,6 @@ test("nobody sees the simulations of someone else", async ({
   await register(other);
   await logIn(stranger, other);
   await stranger.goto(address);
-  await expect(stranger.getByText(/It was not found/)).toBeVisible();
+  await expect(stranger.getByText(/It was not found|You can't open this/)).toBeVisible();
   await context.close();
 });

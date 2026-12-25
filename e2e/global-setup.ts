@@ -10,7 +10,7 @@ export default async function setup() {
     if (!admin) {
       throw new Error(
         "The accounts of the tests are not admins. Start a new system with " +
-          "`make reset` and `ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=3 make up`."
+          "`make reset` and `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 make up`."
       );
     }
   }

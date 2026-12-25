@@ -19,7 +19,7 @@ The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simula
 
 You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is the one online.
 
-With that one, people can confirm their emails and reset their passwords. That starts turned off: an admin turns it on in **Admin > Features**. No email is really sent: open the mailbox in http://localhost:8025 to see them.
+With that one, people can confirm their emails and reset their passwords. That starts turned off: an admin turns it on in **Admin > Features**. They also get an email when something is shared with them, and the addresses in `ADMIN_EMAILS` when someone asks to show an algorithm to everyone. No email is really sent: open the mailbox in http://localhost:8025 to see them. The browser tests read it too.
 
 ```sh
 git clone https://github.com/ArielMAJ/EdgeSimPy.WEB.Sys.git
@@ -32,7 +32,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1,2,3 LIMITS_MULTIPLIER=3 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `SSO_PATH=./login ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
@@ -180,7 +180,7 @@ Each service is its own Vercel project. These settings connect them:
 | Project | Settings |
 | --- | --- |
 | Web | `EXPO_PUBLIC_BFF_URL` |
-| BFF | `ARTA_SSO_URL`, `ARTA_SSO_API_KEY` when the SSO has many projects, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL` |
+| BFF | `ARTA_SSO_URL`, `ARTA_SSO_API_KEY` when the SSO has many projects, `EDGE_SIM_PY_ORCHESTRATOR_URL`, `EDGE_SIM_PY_ORCHESTRATOR_KEY`, `ALLOWED_ORIGINS`, `OWNER_CONTACT`, `ADMIN_USER_IDS`, a **private Blob store** connected to the project, and `REDIS_URL`. For emails about what was shared: `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, `NOTIFICATIONS_BYPASS_SECRET`, `APP_URL` and `ADMIN_EMAILS` |
 | Orch | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY`, `SIMULATOR_API_URL`, `SIMULATOR_API_KEY`, `CREDITS_API_URL`, `CREDITS_API_KEY` |
 | API | `API_KEY`, `LOGGER_API_URL`, `LOGGER_API_KEY` |
 | SSO | `REDIS_URL` with TLS, without which nobody can log in, `PROJECTS` when it is for many, `NOTIFICATIONS_URL`, `NOTIFICATIONS_API_KEY`, and `APP_URL` with the address of the web. Without them it sends no emails, and nobody has to confirm theirs |
