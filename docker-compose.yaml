@@ -222,6 +222,8 @@ services:
       REDIS_URL: redis://redis:6379/1
       # The pages of the ARTA account, where "Continue with ARTA" goes
       ARTA_SITE_URL: ${SITE_URL:-http://localhost:${SITE_PORT:-3008}}
+      # SHA-256 of the key of the backoffice, which creates and changes the apps
+      ADMIN_KEYS_SHA256: ${SSO_ADMIN_KEYS_SHA256:-445dcc89bd322c57b61de35e50c7451ca76406a44651a095cb1a325501d7e6cf}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_MAX_MINUTES: ${SESSION_MAX_MINUTES:-480}
     ports:
@@ -249,8 +251,7 @@ services:
       REDIS_URL: redis://redis:6379/1
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${SITE_NOTIFICATIONS_API_KEY:-local-only-site-key-change-it-on-servers}
-      # Who manages the apps in /admin, and who answers in the page about privacy
-      SITE_ADMINS: ${SITE_ADMINS:-admin@example.com}
+      # Who answers in the page about privacy
       SITE_CONTACT: ${SITE_CONTACT:-privacy@example.com}
     ports:
       - "${SITE_PORT:-3008}:3000"
