@@ -27,6 +27,11 @@ check: ## Use the running system from sign up to results, and say if something i
 e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3 and LIMITS_MULTIPLIER=3.
 	cd e2e && npm ci && npx playwright install chromium && npm test
 
+.PHONY: e2e-before
+e2e-before: repositories ## Before `make up` and `make e2e`: a new system with accounts from before the app was registered.
+	$(COMPOSE) -f docker-compose.yaml -f docker-compose.before.yaml up --build --wait
+	cd e2e && npm ci && npm run before
+
 .PHONY: logs
 logs: ## Follow the logs of all services.
 	$(COMPOSE) logs -f

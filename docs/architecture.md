@@ -39,7 +39,13 @@ flowchart LR
     flags --> flagsdb[("PostgreSQL<br/><i>changes of flags</i>")]
     notifications --> notificationsdb[("PostgreSQL<br/><i>what was sent</i>")]
     notifications --> mail["Mail server"]
+    person -->|"ARTA account"| site["Site of the ARTA account<br/><i>the code of ARTA.SSO</i>"]
+    site --> ssodb
+    site --> redis2
+    site --> notifications
 ```
+
+The accounts of EdgeSimPy are only of EdgeSimPy. An ARTA account is another one, for the apps that accept it.
 
 And it asks Orch for everything about scenarios, algorithms and runs:
 
@@ -66,6 +72,7 @@ flowchart LR
 | Logger | What belongs to each account, who sees it, and the limits | [EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger/blob/main/docs/architecture.md) |
 | Credits | What each account can spend | [EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits/blob/main/docs/architecture.md) |
 | API | Running the simulations | [EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API/blob/main/docs/architecture.md) |
+| Site of the ARTA account | Its pages: sign up, log in, and the login of other apps | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |
 | ARTA.SSO | Accounts and logins | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |
 | ARTA.Flags | Features that are on, and for whom | [ARTA.Flags](https://github.com/ArielMAJ/ARTA.Flags/blob/main/docs/architecture.md) |
 | ARTA.Notifications | Emails | [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications/blob/main/docs/architecture.md) |

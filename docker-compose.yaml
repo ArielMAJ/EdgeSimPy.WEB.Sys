@@ -206,11 +206,14 @@ services:
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
       # Knows which logins work
       REDIS_URL: redis://redis:6379/1
-      # It only knows the SHA-256 of the key
-      PROJECTS: >-
-        [{"id": "edgesimpy", "keys_sha256":
-        ["${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"],
-        "idle_minutes": ${SESSION_IDLE_MINUTES:-30}, "max_minutes": ${SESSION_MAX_MINUTES:-480}}]
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      SESSION_MAX_MINUTES: ${SESSION_MAX_MINUTES:-480}
+      # Registered once, as in production, with the accounts that already exist. It only
+      # knows the SHA-256 of the key. What changes here later needs a new system
+      FIRST_APP: >-
+        {"slug": "edgesimpy", "name": "EdgeSimPy.Web",
+        "app_url": "${APP_URL:-http://localhost:${WEB_PORT:-5173}}", "login_methods": ["password"],
+        "key_sha256": "${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"}
     ports:
       - "127.0.0.1:${SSO_PORT:-3001}:3000"
     healthcheck: *python-health
@@ -220,6 +223,28 @@ services:
       sso-db:
         condition: service_healthy
       notifications:
+        condition: service_healthy
+
+  # The pages of the ARTA account, open to everyone. The same code and accounts of the SSO,
+  # without its API
+  site:
+    build: ./sso
+    environment:
+      <<: [*application, *database]
+      SITE_URL: ${SITE_URL:-http://localhost:${SITE_PORT:-3008}}
+      POSTGRES_HOST: sso-db
+      POSTGRES_DATABASE: sso
+      SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
+      ALGORITHM: HS256
+      REDIS_URL: redis://redis:6379/1
+      NOTIFICATIONS_URL: http://notifications:3000
+      NOTIFICATIONS_API_KEY: ${SITE_NOTIFICATIONS_API_KEY:-local-only-site-key-change-it-on-servers}
+    ports:
+      - "${SITE_PORT:-3008}:3000"
+    healthcheck: *python-health
+    depends_on:
+      # Which updates the database that both use
+      sso:
         condition: service_healthy
 
   # Sends the emails of the SSO
@@ -233,6 +258,10 @@ services:
         [{"id": "edgesimpy", "name": "EdgeSimPy.Web", "color": "#132a3e",
         "api_key": "${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}",
         "origins": ["${APP_URL:-http://localhost:${WEB_PORT:-5173}}"]}]
+      # This one only has the SHA-256 of the key
+      MORE_PROJECTS: >-
+        [{"id": "arta", "name": "ARTA", "origins": ["${SITE_URL:-http://localhost:${SITE_PORT:-3008}}"],
+        "api_key_sha256": "${SITE_NOTIFICATIONS_API_KEY_SHA256:-f8f75b6f0224c4cdc3c482e97025afbb1fa6e133d12ab5abbfe38f5d1d2a2300}"}]
       # By default nothing is really sent: the emails stay in the mailbox below
       SMTP_HOST: ${SMTP_HOST:-mailbox}
       SMTP_PORT: ${SMTP_PORT:-1025}
