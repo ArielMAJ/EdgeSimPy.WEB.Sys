@@ -9,7 +9,8 @@ test("someone uses the app before it is registered in the SSO", async ({ page })
   await createCity(page);
   await page.getByLabel("Name", { exact: true }).fill("From before");
   await button(page, "Save").click();
-  await expect(page).toHaveURL(/\/scenarios\/[\w-]+$/);
+  await expect(page).toHaveURL(/scenarios$/);
+  await expect(page.getByText("From before")).toBeVisible();
   const token = await sessionOf(person);
-  writeFileSync(BEFORE, JSON.stringify({ person, token, city: page.url() }));
+  writeFileSync(BEFORE, JSON.stringify({ person, token }));
 });

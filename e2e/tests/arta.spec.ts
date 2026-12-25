@@ -104,15 +104,15 @@ test("who had an account before the app was registered logs in again and finds e
   page,
 }) => {
   test.skip(!existsSync(BEFORE), "Only after `make e2e-before`");
-  const { person, token, city } = JSON.parse(readFileSync(BEFORE, "utf8"));
+  const { person, token } = JSON.parse(readFileSync(BEFORE, "utf8"));
   // Everybody logs in again, once
   await expect(async () => {
     await expect(ask("{ currentUser { email } }", {}, token)).rejects.toThrow();
   }).toPass({ timeout: 60_000 }); // The BFF remembers sessions for 30 seconds
   // What people make belongs to the number of the account, which has to be the same
   await logIn(page, person);
-  await page.goto(city);
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("From before");
+  await page.goto("/scenarios");
+  await expect(page.getByText("From before")).toBeVisible();
   await enter(page, person);
   await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
 });
