@@ -28,8 +28,12 @@ test("why a login ended is still there after the page loads again", async ({
   await page.goto("/scenarios");
   await expect(button(page, "New scenario")).toBeVisible();
   await sessionOf(person);
-  // The page that is open notices it first
-  await page.getByRole("tab", { name: "Account" }).click();
+  // The page that is open notices it first: in this click, or in something that it was
+  // already asking for, and then there is nothing to click anymore
+  await page
+    .getByRole("tab", { name: "Account" })
+    .click({ timeout: 5_000 })
+    .catch(() => null);
   await expect(page.getByText(ELSEWHERE)).toBeVisible();
   await page.reload();
   await expect(page.getByText(ELSEWHERE)).toBeVisible();
