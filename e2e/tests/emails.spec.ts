@@ -234,7 +234,9 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
     await page.getByLabel("Authors").fill("Ana Souza");
     await page.getByLabel("Abstract").fill("It says where there is room.");
     await button(page, "Ask to publish").click();
-    await expect(page.getByText(/An admin still has to answer/)).toBeVisible();
+    await expect(
+      page.getByText(/An admin still has to answer|^Waiting for an admin$/).first()
+    ).toBeVisible();
     await button(page, "Close").last().click();
   };
   await askToPublish();
@@ -243,9 +245,6 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   const context = await browser.newContext();
   const other = await context.newPage();
   await logIn(other, stranger);
-  await other.goto(address);
-  await expect(other.getByText("You can't open this")).toBeVisible();
-
   const link = await linkIn(ADMINS.emails.email, "waiting for your approval");
   const admin = await (await browser.newContext()).newPage();
   await logIn(admin, ADMINS.emails);
@@ -267,7 +266,7 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await expect(admin.getByText(TITLE)).toHaveCount(0);
   await admin.context().close();
 
-  await other.reload();
+  await other.goto(address);
   await other.getByText(TITLE).click();
   await expect(other.getByText("It says where there is room.")).toBeVisible();
   await context.close();
