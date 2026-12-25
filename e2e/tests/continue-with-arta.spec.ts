@@ -7,24 +7,17 @@ import {
   sessionOf,
   type Account,
 } from "../api.js";
-import { button, expect, logIn, test } from "../fixtures.js";
+import {
+  button,
+  expect,
+  haveArta,
+  logIn,
+  signUpToArta,
+  test,
+} from "../fixtures.js";
 
 /** Logging in to the app with the ARTA account, and connecting it to the account there. */
 
-/** Only the ARTA account, in its own pages */
-async function signUp(page: Page, { name, email, password }: Account) {
-  await page.getByLabel("Name and surname").fill(name);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await button(page, "Create account").click();
-}
-async function haveArta(page: Page, person: Account) {
-  await page.goto(`${SITE_URL}/signup`);
-  await signUp(page, person);
-  await page.goto(await linkIn(person.email, "Confirm"));
-  await button(page, "Confirm email").click();
-  await expect(page.getByText("Your email is confirmed")).toBeVisible();
-}
 const goOn = async (page: Page) => {
   await page.goto("/login");
   await button(page, "Continue with ARTA").click();
@@ -47,7 +40,7 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await page.goto("/guide");
   await button(page, "Continue with ARTA").click();
   await page.getByRole("link", { name: "Create account" }).click();
-  await signUp(page, person);
+  await signUpToArta(page, person);
   await page.goto(await linkIn(person.email, "Confirm"));
   await button(page, "Confirm email").click();
   await page.getByRole("link", { name: "Continue to EdgeSimPy.Web" }).click();
@@ -68,30 +61,6 @@ test("someone new creates the ARTA account on the way, and the next time is one 
   await isInside(page, person);
 });
 
-test("who came with ARTA adds a password, and then can disconnect it", async ({
-  page,
-}) => {
-  const person = newPerson();
-  await haveArta(page, person);
-  await goOn(page);
-  await button(page, "Continue").click();
-  await isInside(page, person);
-  await button(page, "Add password").click();
-  await expect(page.getByText(/^We sent a link to/)).toBeVisible();
-
-  await page.goto(await linkIn(person.email, "Choose a new password"));
-  const here = { ...person, password: "Another-for-tests-2!" };
-  await page.getByLabel("New password").fill(here.password);
-  await button(page, "Change password").click();
-  await expect(page.getByText(/^Your password was changed/)).toBeVisible();
-
-  await logIn(page, here);
-  await page.goto("/account");
-  await expect(button(page, "Add password")).toHaveCount(0);
-  await button(page, "Disconnect ARTA account").click();
-  await expect(button(page, "Connect ARTA account")).toBeVisible();
-});
-
 test("who already has an account here connects both with its password", async ({
   page,
 }) => {
@@ -101,7 +70,9 @@ test("who already has an account here connects both with its password", async ({
   await haveArta(page, arta);
   await goOn(page);
   await button(page, "Continue").click();
-  await expect(page.getByText("You already have an account here")).toBeVisible();
+  await expect(
+    page.getByText("You already have an account here")
+  ).toBeVisible();
 
   // The email alone, or the password of the other account, opens nothing
   const password = page.getByLabel("Password of your account here");
@@ -128,7 +99,9 @@ test("who already has an account here connects both with its password", async ({
   await expect(button(page, "Connect ARTA account")).toBeVisible();
   await logOut(page);
   await goOn(page);
-  await expect(page.getByText("You already have an account here")).toBeVisible();
+  await expect(
+    page.getByText("You already have an account here")
+  ).toBeVisible();
 });
 
 test("an ARTA account with another email is connected from the account page", async ({

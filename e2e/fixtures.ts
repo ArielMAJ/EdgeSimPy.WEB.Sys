@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import { newPerson, register, type Account } from "./api.js";
+import { SITE_URL, linkIn, newPerson, register, type Account } from "./api.js";
 
 export async function logIn(page: Page, { email, password }: Account) {
   await page.goto("/login");
@@ -26,6 +26,25 @@ export async function simulateExample(page: Page) {
   await button(page, "Try the example city").click();
   await button(page, "Start simulation").click();
   await expect(button(page, "Play")).toBeVisible({ timeout: 60_000 });
+}
+
+/** Only the ARTA account, in its own pages */
+export async function signUpToArta(
+  page: Page,
+  { name, email, password }: Account
+) {
+  await page.getByLabel("Name and surname").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await button(page, "Create account").click();
+}
+/** Someone with an ARTA account, and its email confirmed */
+export async function haveArta(page: Page, person: Account) {
+  await page.goto(`${SITE_URL}/signup`);
+  await signUpToArta(page, person);
+  await page.goto(await linkIn(person.email, "Confirm"));
+  await button(page, "Confirm email").click();
+  await expect(page.getByText("Your email is confirmed")).toBeVisible();
 }
 
 export const test = base.extend<{ person: Account; noErrors: void }>({

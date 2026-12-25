@@ -9,7 +9,14 @@ import {
   sessionIn,
   sessionOf,
 } from "../api.js";
-import { button, createCity, expect, logIn, test } from "../fixtures.js";
+import {
+  button,
+  createCity,
+  expect,
+  haveArta,
+  logIn,
+  test,
+} from "../fixtures.js";
 
 const NOTICE = /^Confirm your email to run simulations/;
 
@@ -200,7 +207,9 @@ test("who something is shared with gets its link by email", async ({
   await mail.close();
   await expect(async () => {
     await other.goto(link);
-    await expect(other.getByText(/by Ana Souza/)).toBeVisible({ timeout: 4_000 });
+    await expect(other.getByText(/by Ana Souza/)).toBeVisible({
+      timeout: 4_000,
+    });
   }).toPass({ timeout: 60_000 });
 
   // Someone else with the same link only knows that it can't be opened
@@ -223,7 +232,9 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   const TITLE = "A Paper About Room";
   await sendEmailsTo(ADMINS.emails.email);
   await page.goto("/algorithms/new");
-  await page.getByLabel("Name", { exact: true }).fill(`Room of ${person.email}`);
+  await page
+    .getByLabel("Name", { exact: true })
+    .fill(`Room of ${person.email}`);
   await button(page, "Save version").click();
   await expect(page).not.toHaveURL(/new$/);
   const address = page.url();
@@ -236,7 +247,9 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
     await page.getByLabel("Abstract").fill("It says where there is room.");
     await button(page, "Ask to publish").click();
     // The first and every other time, it ends with the link and a way out
-    await expect(page.getByText("Waiting for an admin", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Waiting for an admin", { exact: true })
+    ).toBeVisible();
     await expect(button(page, "Copy link").last()).toBeVisible();
     await button(page, "OK").click();
     await expect(page.getByLabel("Abstract")).toHaveCount(0);
@@ -249,14 +262,18 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await logIn(other, stranger);
   // Until then it opens by its link, and isn't listed
   await other.goto(address);
-  await expect(other.getByText(/Until then, it opens only by its link/)).toBeVisible();
+  await expect(
+    other.getByText(/Until then, it opens only by its link/)
+  ).toBeVisible();
   const preview = async () =>
     (await fetch(`${BFF_URL}/preview${new URL(address).pathname}`)).text();
   expect(await preview()).toContain(`Paper: ${TITLE}, by Ana Souza`);
   await other.goto("/algorithms");
   await other.getByRole("radio", { name: "Public" }).click();
   await other.getByLabel("Search").fill(person.email);
-  await expect(other.getByText("Nothing", { exact: false }).first()).toBeVisible();
+  await expect(
+    other.getByText("Nothing", { exact: false }).first()
+  ).toBeVisible();
 
   const link = await linkIn(
     ADMINS.emails.email,
@@ -292,4 +309,31 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await other.getByText(TITLE).click();
   await expect(other.getByText("It says where there is room.")).toBeVisible();
   await context.close();
+});
+
+test("who came with ARTA adds a password, and then can disconnect it", async ({
+  page,
+}) => {
+  const person = newPerson();
+  await haveArta(page, person);
+  await sendEmailsTo(person.email);
+  await page.goto("/login");
+  await button(page, "Continue with ARTA").click();
+  await button(page, "Continue").click();
+  await expect(page).not.toHaveURL(/login|3008/);
+  await page.goto("/account");
+  await button(page, "Add password").click();
+  await expect(page.getByText(/^We sent a link to/)).toBeVisible();
+
+  await page.goto(await linkIn(person.email, "Choose a new password"));
+  const here = { ...person, password: "Another-for-tests-2!" };
+  await page.getByLabel("New password").fill(here.password);
+  await button(page, "Change password").click();
+  await expect(page.getByText(/^Your password was changed/)).toBeVisible();
+
+  await logIn(page, here);
+  await page.goto("/account");
+  await expect(button(page, "Add password")).toHaveCount(0);
+  await button(page, "Disconnect ARTA account").click();
+  await expect(button(page, "Connect ARTA account")).toBeVisible();
 });
