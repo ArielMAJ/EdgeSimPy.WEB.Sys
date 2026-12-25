@@ -25,7 +25,8 @@ const goOn = async (page: Page) => {
 const isInside = async (page: Page, { email }: Account) => {
   await expect(page).not.toHaveURL(/login|3008/);
   await page.goto("/account");
-  await expect(page.getByText(email, { exact: true })).toBeVisible();
+  // Also in the list of connected accounts
+  await expect(page.getByText(email, { exact: true }).first()).toBeVisible();
 };
 const logOut = async (page: Page) => {
   await button(page, "Log out").first().click();
