@@ -50,6 +50,7 @@ services:
     environment:
       PORT: "5001"
       ARTA_SSO_URL: http://sso:3000
+      ARTA_SSO_API_KEY: ${SSO_API_KEY:-local-only-login-key-change-it-on-servers}
       EDGE_SIM_PY_ORCHESTRATOR_URL: http://orch:3000
       EDGE_SIM_PY_ORCHESTRATOR_KEY: ${ORCH_API_KEY:-local-only-orch-key-change-it-on-servers}
       ARTA_FLAGS_URL: http://flags:3000
@@ -64,9 +65,16 @@ services:
       REDIS_URL: redis://redis:6379
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
       ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+      # The tests make many requests and accounts from one address
+      LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
       OWNER_CONTACT: ${OWNER_CONTACT:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-}
       DONATION_URL: ${DONATION_URL:-}
+      # Tells people what was shared with them, and admins what waits for their approval
+      NOTIFICATIONS_URL: http://notifications:3000
+      NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
+      APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     ports:
       - "${BFF_PORT:-5001}:5001"
     volumes:
@@ -88,6 +96,8 @@ services:
       orch:
         condition: service_healthy
       flags:
+        condition: service_healthy
+      notifications:
         condition: service_healthy
 
   orch:
@@ -190,15 +200,23 @@ services:
       POSTGRES_DATABASE: sso
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${SESSION_MINUTES:-720}
       # The links of the emails open the app
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
+      # Knows which logins work
+      REDIS_URL: redis://redis:6379/1
+      # It only knows the SHA-256 of the key
+      PROJECTS: >-
+        [{"id": "edgesimpy", "keys_sha256":
+        ["${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"],
+        "idle_minutes": ${SESSION_IDLE_MINUTES:-30}, "max_minutes": ${SESSION_MAX_MINUTES:-480}}]
     ports:
       - "127.0.0.1:${SSO_PORT:-3001}:3000"
     healthcheck: *python-health
     depends_on:
+      redis:
+        condition: service_healthy
       sso-db:
         condition: service_healthy
       notifications:
@@ -256,7 +274,8 @@ services:
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
 
-  # Counts requests, to limit them. There is nothing to keep when it stops
+  # Counts requests, to limit them, and knows which logins work. Nothing is kept when it
+  # stops: everybody logs in again
   redis:
     image: redis:8-alpine
     restart: unless-stopped

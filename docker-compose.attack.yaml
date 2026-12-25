@@ -1,0 +1,6 @@
+# Lets a scanner make many requests. Only to attack the system on a computer of tests:
+# docker compose -f docker-compose.yaml -f docker-compose.attack.yaml up
+services:
+  bff:
+    environment:
+      LIMITS_MULTIPLIER: "100000"

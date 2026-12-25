@@ -1,15 +1,17 @@
-import { ADMIN, isAdmin, register } from "./api.js";
+import { ADMINS, isAdmin, register } from "./api.js";
 
-/** The admin is the first account, so it gets the number 1 in a new system. */
+/** The admins are the first accounts, so they get the first numbers in a new system. */
 export default async function setup() {
-  const admin = await isAdmin(ADMIN).catch(async () => {
-    await register(ADMIN);
-    return isAdmin(ADMIN);
-  });
-  if (!admin) {
-    throw new Error(
-      "The account of the tests is not an admin. Start a new system with " +
-        "`make reset` and `ADMIN_USER_IDS=1 make up`."
-    );
+  for (const account of Object.values(ADMINS)) {
+    const admin = await isAdmin(account).catch(async () => {
+      await register(account);
+      return isAdmin(account);
+    });
+    if (!admin) {
+      throw new Error(
+        "The accounts of the tests are not admins. Start a new system with " +
+          "`make reset` and `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up`."
+      );
+    }
   }
 }

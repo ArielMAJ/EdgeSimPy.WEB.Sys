@@ -12,6 +12,15 @@ export async function logIn(page: Page, { email, password }: Account) {
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 
+/** From the first page. An earlier app asks if the city is good before opening it. */
+export async function createCity(page: Page) {
+  await button(page, "Create my own").click();
+  const use = button(page, "Use this city");
+  const save = button(page, "Save");
+  await expect(use.or(save)).toBeVisible();
+  if (await use.isVisible()) await use.click();
+}
+
 /** The example city, simulated with one algorithm. Ends in the recording. */
 export async function simulateExample(page: Page) {
   await button(page, "Try the example city").click();

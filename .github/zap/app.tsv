@@ -1,0 +1,7 @@
+# Number	What to do	Why
+10049	IGNORE	(The files are public, and are meant to be cached)
+10055	IGNORE	(React Native Web and the editor write their styles in the page. Scripts have no such permission)
+10096	IGNORE	(Numbers in the code of libraries that look like dates)
+10109	IGNORE	(It is only information)
+10110	IGNORE	(In the code of libraries. The content policy blocks eval)
+90004	IGNORE	(It would stop the portfolio from showing the app in a frame)
