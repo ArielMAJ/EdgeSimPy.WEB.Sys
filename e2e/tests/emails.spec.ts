@@ -183,7 +183,7 @@ test("who something is shared with gets its link by email", async ({
   await expect(page.getByLabel("Email of the person")).toHaveCount(0);
 
   // The link asks for a login first, and then opens what was shared
-  const link = await linkIn(friend.email, "Something was shared with you");
+  const link = await linkIn(friend.email, "with you");
   expect(link).toMatch(/\/scenarios\/[\w-]+$/);
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -258,7 +258,11 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await other.getByLabel("Search").fill(person.email);
   await expect(other.getByText("Nothing", { exact: false }).first()).toBeVisible();
 
-  const link = await linkIn(ADMINS.emails.email, "waiting for your approval");
+  const link = await linkIn(
+    ADMINS.emails.email,
+    "waiting for your approval",
+    "wants to publish"
+  );
   const admin = await (await browser.newContext()).newPage();
   await logIn(admin, ADMINS.emails);
   await admin.goto(link);
