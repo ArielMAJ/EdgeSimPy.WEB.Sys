@@ -3,7 +3,6 @@
   "private": true,
   "description": "Uses the whole system in a browser, as a person would",
   "scripts": {
-    "before": "playwright test --config before.config.ts",
     "test": "playwright test",
     "typecheck": "tsc --noEmit"
   },
