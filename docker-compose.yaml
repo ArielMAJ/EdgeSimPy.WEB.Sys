@@ -70,6 +70,11 @@ services:
       OWNER_CONTACT: ${OWNER_CONTACT:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-}
       DONATION_URL: ${DONATION_URL:-}
+      # Tells people what was shared with them, and admins what waits for their approval
+      NOTIFICATIONS_URL: http://notifications:3000
+      NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
+      APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     ports:
       - "${BFF_PORT:-5001}:5001"
     volumes:
@@ -91,6 +96,8 @@ services:
       orch:
         condition: service_healthy
       flags:
+        condition: service_healthy
+      notifications:
         condition: service_healthy
 
   orch:

@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { ask, newPerson, register, sessionIn } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
+/** The same for what doesn't exist */
+const NO_ACCESS = /^(It was not found, or was deleted\.|You can't open this)$/;
 const editor = (page: Page) => page.locator(".cm-content");
 const row = (page: Page, name: string) =>
   page.getByRole("link").filter({ hasText: name });
@@ -10,7 +12,11 @@ const row = (page: Page, name: string) =>
 async function create(page: Page, name: string) {
   await page.goto("/algorithms/new");
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await button(page, "Create and open the editor").click();
+  // An earlier app only showed the code after this
+  await button(page, "Create and open the editor")
+    .or(button(page, "Save version"))
+    .click();
+  await expect(page).not.toHaveURL(/new$/);
   await expect(editor(page)).toContainText("def algorithm(parameters):");
 }
 
@@ -107,9 +113,7 @@ test("a simulation says its version, and is shared with only one person", async 
   await logIn(other, friend);
   for (const url of [algorithm, run]) {
     await other.goto(url);
-    await expect(
-      other.getByText("It was not found, or was deleted.")
-    ).toBeVisible();
+    await expect(other.getByText(NO_ACCESS)).toBeVisible();
   }
 
   await button(page, "Share").click();
@@ -132,9 +136,7 @@ test("a simulation says its version, and is shared with only one person", async 
 
   // The simulation wasn't shared, only the algorithm
   await other.goto(run);
-  await expect(
-    other.getByText("It was not found, or was deleted.")
-  ).toBeVisible();
+  await expect(other.getByText(NO_ACCESS)).toBeVisible();
   await other.context().close();
 });
 
