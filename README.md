@@ -42,7 +42,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
-The version of each service is the one of its submodule. EdgeSimPy.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here.
+The version of each service is the one of its submodule. ARTA.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here.
 
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
@@ -91,10 +91,10 @@ Thea, Argos and Faticanti aren't in it. They were adapted from code under the GP
 - **Language:** Python (FastAPI)
 - **Role:** Handles authentication, user accounts, and token validation, providing secure access across the platform. It also has the pages of the ARTA account, which run apart in `http://localhost:3008`.
 
-### 7. **[EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits)**
+### 7. **[ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Keeps the credits of each account. Each simulation uses one.
+- **Role:** Keeps the credits of each account. Each simulation uses one. Other ARTA projects use it too, each one with its own key and rules.
 
 ### 8. **[ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications)**
 

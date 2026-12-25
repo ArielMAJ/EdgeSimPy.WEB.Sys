@@ -38,7 +38,7 @@ jobs:
       - name: Get the services
         run: make repositories
 
-      # Not with actions/checkout, which can't read the format of EdgeSimPy.Credits and ARTA.Flags
+      # Not with actions/checkout, which can't read the format of ARTA.Credits and ARTA.Flags
       - name: Use the version that is being tested
         if: inputs.service
         env:

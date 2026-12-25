@@ -70,7 +70,7 @@ flowchart LR
 | BFF | The only door from the internet: login, limits, links to files | [EdgeSimPy.WEB.BFF](https://github.com/ArielMAJ/EdgeSimPy.WEB.BFF/blob/main/docs/architecture.md) |
 | Orch | The order of the steps of a run | [EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch/blob/main/docs/architecture.md) |
 | Logger | What belongs to each account, who sees it, and the limits | [EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger/blob/main/docs/architecture.md) |
-| Credits | What each account can spend | [EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits/blob/main/docs/architecture.md) |
+| Credits | What each account can spend | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits/blob/main/docs/architecture.md) |
 | API | Running the simulations | [EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API/blob/main/docs/architecture.md) |
 | Site of the ARTA account | Its pages: sign up, log in, and the login of other apps | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |
 | ARTA.SSO | Accounts and logins | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |
