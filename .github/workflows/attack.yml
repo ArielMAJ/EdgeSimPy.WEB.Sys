@@ -60,8 +60,12 @@ jobs:
 
       - name: See if it was logged in until the end
         run: |
-          curl -fsS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
-            -d '{"query":"{ currentUser { email } }"}' | jq -e '.data.currentUser.email == "zap@example.com"'
+          curl -sS -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" "$API" \
+            -d '{"query":"{ currentUser { email } }"}' | tee zap/end.json
+          jq -e '.data.currentUser.email == "zap@example.com"' zap/end.json && exit
+          # Says why, as the scan may have changed the account or left a service busy
+          docker compose logs --no-color --tail 40 sso bff
+          exit 1
 
       - name: Look at the app
         if: always()

@@ -19,7 +19,7 @@ repositories: ## Get the repositories of the services, at the versions that work
 			&& git -c advice.detachedHead=false checkout --quiet "$$version" && cd .. || exit 1; \
 	done
 	@test "$(SSO_PATH)" != "./login" || { \
-		{ test -d login/.git || git clone --quiet https://github.com/ArielMAJ/FastAPI-backend-template.git login; } \
+		{ test -d login/.git || git clone --quiet https://github.com/ArielMAJ/ARTA.Login.git login; } \
 		&& cd login && { git cat-file -e "$$(cat ../login.version)^{commit}" 2>/dev/null || git fetch --quiet; } \
 		&& git -c advice.detachedHead=false checkout --quiet "$$(cat ../login.version)"; }
 	@test "$(or $(SSO_PATH),./sso)" != "./sso" || git submodule update --init sso || { \

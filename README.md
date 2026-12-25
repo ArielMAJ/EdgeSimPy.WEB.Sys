@@ -17,7 +17,7 @@ The `EdgeSimPy.WEB` system is a modular, microservices-based platform for simula
 
 ## Run everything
 
-You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is the one online.
+You need Docker with Compose, `make`, and access to [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO), which is private. Without it, `export SSO_PATH=./login` to use the public [ARTA.Login](https://github.com/ArielMAJ/ARTA.Login), which is the one online.
 
 With that one, people can confirm their emails and reset their passwords. That starts turned off: an admin turns it on in **Admin > Features**. They also get an email when something is shared with them, and the addresses in `ADMIN_EMAILS` when someone asks to show an algorithm to everyone. No email is really sent: open the mailbox in http://localhost:8025 to see them. The browser tests read it too.
 
