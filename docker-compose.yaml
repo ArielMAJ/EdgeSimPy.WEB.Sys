@@ -338,7 +338,7 @@ services:
 
   # Uses the running system as a person would: `make check`
   check:
-    image: node:22-slim
+    image: node:26-slim
     profiles: ["check"]
     command: ["node", "/check/check.mjs"]
     environment:
