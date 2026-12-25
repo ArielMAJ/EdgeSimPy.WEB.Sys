@@ -12,7 +12,7 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
 	@git submodule update --init api bff logger notifications orch sso web
-	@for service in credits=EdgeSimPy.Credits flags=ARTA.Flags; do \
+	@for service in credits=ARTA.Credits flags=ARTA.Flags; do \
 		folder=$${service%=*}; version=$$(cat $$folder.version); \
 		test -d $$folder/.git || git clone --quiet https://github.com/ArielMAJ/$${service#*=}.git $$folder || exit 1; \
 		cd $$folder && { git cat-file -e "$$version^{commit}" 2>/dev/null || git fetch --quiet; } \
