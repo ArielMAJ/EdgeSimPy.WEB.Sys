@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
   BEFORE,
+  SITE_ADMIN,
   SITE_URL,
   SSO_URL,
   ask,
@@ -86,6 +87,69 @@ test("an account of the app doesn't open the ARTA account, nor the other way aro
   await signUp(page, both);
   await sessionOf(ofApp);
   await expect(sessionOf(both)).rejects.toThrow("Invalid email or password.");
+});
+
+test("someone deletes the ARTA account, and the one of the app stays", async ({
+  page,
+}) => {
+  const person = newPerson();
+  await register(person);
+  await signUp(page, person);
+  await page.goto(`${SITE_URL}/privacy`);
+  await expect(page.getByRole("link", { name: "privacy@example.com" })).toBeVisible();
+  await page.getByRole("link", { name: "Delete account" }).click();
+  await page.getByLabel("Your password").fill(person.password);
+  await button(page, "Delete my account forever").click();
+  await expect(page.getByText("Your account was deleted")).toBeVisible();
+  await enter(page, person);
+  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
+  await sessionOf(person);
+});
+
+test("an admin of the site creates an app, and its key works in the SSO until it is turned off", async ({
+  page,
+}) => {
+  await signUp(page, SITE_ADMIN);
+  await page.goto(`${SITE_URL}/admin`);
+  await expect(page.getByText("This page doesn't exist")).toBeVisible();
+  await page.goto(await linkIn(SITE_ADMIN.email, "Confirm"));
+  await button(page, "Confirm email").click();
+  await expect(page.getByText("Your email is confirmed")).toBeVisible();
+  await page.goto(`${SITE_URL}/admin`);
+  await page.getByLabel("Your password").fill(SITE_ADMIN.password);
+  await button(page, "Continue").click();
+  // Registered when the system started. Nothing of it changes here, as everyone uses it
+  await expect(page.getByRole("link", { name: /^EdgeSimPy\.Web/ })).toBeVisible();
+
+  const id = `e2e-${Date.now()}`;
+  await page.getByLabel("Id").fill(id);
+  await page.getByLabel("Name").fill(id);
+  await page.getByLabel("Address").fill("https://made.example.com");
+  await button(page, "Create app").click();
+  const key = await page.locator("code.key").innerText();
+  const ask = () =>
+    fetch(`${SSO_URL}/auth/methods`, { headers: { "API-KEY": key } });
+  expect(await (await ask()).json()).toEqual({ methods: ["password"] });
+
+  // Its accounts are only its own
+  const person = newPerson();
+  const made = await fetch(`${SSO_URL}/user/register`, {
+    method: "POST",
+    headers: { "API-KEY": key, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...person, send_email: false }),
+  });
+  expect(made.status).toBe(200);
+  await expect(sessionOf(person)).rejects.toThrow("Invalid email or password.");
+
+  await button(page, "Turn off").click();
+  await expect(button(page, "Turn on")).toBeVisible();
+  expect((await ask()).status).toBe(403);
+
+  // It leaves no admin behind, so that this can run again
+  await page.goto(`${SITE_URL}/delete-account`);
+  await page.getByLabel("Your password").fill(SITE_ADMIN.password);
+  await button(page, "Delete my account forever").click();
+  await expect(page.getByText("Your account was deleted")).toBeVisible();
 });
 
 test("the site has only its pages, and the SSO only answers to who has a key", async () => {

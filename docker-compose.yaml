@@ -239,6 +239,9 @@ services:
       REDIS_URL: redis://redis:6379/1
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${SITE_NOTIFICATIONS_API_KEY:-local-only-site-key-change-it-on-servers}
+      # Who manages the apps in /admin, and who answers in the page about privacy
+      SITE_ADMINS: ${SITE_ADMINS:-admin@example.com}
+      SITE_CONTACT: ${SITE_CONTACT:-privacy@example.com}
     ports:
       - "${SITE_PORT:-3008}:3000"
     healthcheck: *python-health
