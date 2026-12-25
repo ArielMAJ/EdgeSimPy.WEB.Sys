@@ -45,10 +45,11 @@ jobs:
           echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
           docker compose exec -T bff node -e '
             require("./dist/src/graphql").buildAppSchema().then((schema) => {
-              process.stdout.write(require("graphql").printSchema(schema), () => process.exit());
+              // Without the operation that would end its own login
+              const text = require("graphql").printSchema(schema).replace(/ +"""[^"]+"""\n +logOut: Boolean!\n/, "");
+              if (text.includes("logOut")) throw new Error("It would log itself out");
+              process.stdout.write(text, () => process.exit());
             })' > zap/schema.graphql
-          # It would end its own login, and attack the rest from outside
-          sed -i '/^  logOut: Boolean!$/d' zap/schema.graphql
           grep -c . zap/schema.graphql
 
       - name: Attack the API
