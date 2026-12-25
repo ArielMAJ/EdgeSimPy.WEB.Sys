@@ -22,6 +22,7 @@ env:
   # The first accounts, which the tests create before anything else
   ADMIN_USER_IDS: "1,2,3"
   ADMIN_EMAILS: e2e-admin-emails@example.com
+  MAX_ACCOUNTS: "300"
   LIMITS_MULTIPLIER: "3"
 
 jobs:
