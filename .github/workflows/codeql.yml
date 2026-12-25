@@ -39,6 +39,28 @@ jobs:
           git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
           git fetch --quiet origin "$GITHUB_SHA"
           git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+      # The repositories call the workflows of each other by branch, and not by commit, to always have the latest
+      - name: Trust the workflows of the same owner
+        if: matrix.language == 'actions'
+        run: |
+          mkdir -p .github/codeql/extensions/own-workflows
+          cd .github/codeql/extensions/own-workflows
+          cat > codeql-pack.yml <<'PACK'
+          name: own/workflows
+          version: 1.0.0
+          library: true
+          extensionTargets:
+            codeql/actions-all: "*"
+          dataExtensions: [owner.yml]
+          PACK
+          cat > owner.yml <<OWNER
+          extensions:
+            - addsTo:
+                pack: codeql/actions-all
+                extensible: trustedActionsOwnerDataModel
+              data:
+                - ["$GITHUB_REPOSITORY_OWNER"]
+          OWNER
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
