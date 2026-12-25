@@ -95,6 +95,68 @@ test.describe("on a phone", () => {
   });
 });
 
+test("the tip of the code opens at once, in its final size", async ({ page, person }) => {
+  expect(person.email).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/algorithms/new");
+  await expect(code(page)).toBeVisible();
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as any).sizes = seen;
+    const look = () => {
+      const tip = document.querySelector(".cm-explanation")?.getBoundingClientRect();
+      // Out of the screen, it is only being measured
+      if (tip && tip.y > 0) seen.add([tip.x, tip.y, tip.width, tip.height].map(Math.round).join());
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const word of ["Service", "being_provisioned"]) {
+    await page.mouse.move(200, 40);
+    await expect(page.locator(".cm-explanation")).toHaveCount(0);
+    await page.evaluate(() => (window as any).sizes.clear());
+    await page.locator(".cm-line span", { hasText: new RegExp(`^${word}$`) }).first().hover();
+    await expect(page.locator(".cm-explanation")).toBeVisible();
+    await page.waitForTimeout(500);
+    const sizes: string[] = await page.evaluate(() => [...(window as any).sizes]);
+    expect(sizes).toHaveLength(1);
+    const [x, , width] = sizes[0].split(",").map(Number);
+    expect(width).toBe(340);
+    expect(x).toBeGreaterThanOrEqual(8);
+    expect(x + width).toBeLessThanOrEqual(382);
+  }
+});
+
+test("formatting says what it did, and the code ends near its last line", async ({
+  page,
+  person,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/algorithms/new");
+  await button(page, "Format").click();
+  await expect(button(page, "Already tidy")).toBeVisible();
+  await expect(button(page, "Format")).toBeVisible();
+  await code(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\nx   =  1\n".repeat(60));
+  await button(page, "Format").click();
+  await expect(button(page, "Formatted")).toBeVisible();
+  await expect(code(page)).toContainText("x = 1");
+  const left = await page.locator(".cm-scroller").evaluate((scroller) => {
+    scroller.scrollTop = scroller.scrollHeight;
+    const lines = scroller.querySelectorAll(".cm-line");
+    return new Promise<number>((resolve) =>
+      setTimeout(() => {
+        const last = [...scroller.querySelectorAll(".cm-line")].at(-1) ?? lines[0];
+        resolve(
+          scroller.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom
+        );
+      }, 400)
+    );
+  });
+  expect(left).toBeLessThan(45);
+});
+
 test("a new algorithm shows what it starts from, and keeps a draft", async ({
   page,
   person,

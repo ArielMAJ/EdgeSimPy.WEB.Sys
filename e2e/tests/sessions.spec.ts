@@ -21,6 +21,20 @@ test("a new login ends the one before, which says why and comes back to the same
   await expect(page).toHaveURL(/scenarios$/);
 });
 
+test("why a login ended is still there after the page loads again", async ({
+  page,
+  person,
+}) => {
+  await page.goto("/scenarios");
+  await expect(button(page, "New scenario")).toBeVisible();
+  await sessionOf(person);
+  // The page that is open notices it first
+  await page.getByRole("tab", { name: "Account" }).click();
+  await expect(page.getByText(ELSEWHERE)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(ELSEWHERE)).toBeVisible();
+});
+
 test("logging out ends the login for every copy of it", async ({
   page,
   person,
