@@ -121,8 +121,9 @@ export async function isAdmin(account: Account): Promise<boolean> {
   return currentUser.isAdmin;
 }
 
-/** Manages the apps in the site of the ARTA account. Its email is in SITE_ADMINS */
-export const SITE_ADMIN = admin("site");
+/** Of the backoffice, which manages the apps in the SSO */
+export const SSO_ADMIN_KEY =
+  process.env.SSO_ADMIN_KEY ?? "local-only-backoffice-key-change-it-on-servers";
 
 let created = 0;
 export function newPerson(name = "Ana Souza"): Account {
