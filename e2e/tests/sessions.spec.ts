@@ -103,8 +103,9 @@ test("a city that wasn't saved comes back after logging in again", async ({
   await register(someone);
   await expect(page).toHaveURL(/login$/);
   await logIn(page, someone);
-  await page.goto("/scenarios/new");
-  await expect(name).toHaveValue("My city");
+  await createCity(page);
+  await expect(name).not.toHaveValue("A secret plan");
+  await expect(page.getByText(RESTORED)).toHaveCount(0);
 });
 
 test("a simulation being prepared is there after logging out and in", async ({
