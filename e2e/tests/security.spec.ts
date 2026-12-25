@@ -121,3 +121,20 @@ test("the login says the same with and without an account", async () => {
   expect(unknown.error).toBe(known.error);
   expect(Math.abs(unknown.time - known.time)).toBeLessThan(400);
 });
+
+test("every file of the app is sent with the same protection", async ({
+  request,
+}) => {
+  const page = await request.get("/login");
+  const script = /\/_expo\/[^"]+\.js/.exec(await page.text())![0];
+  const cached: Record<string, RegExp> = {
+    "/login": /^no-cache$/,
+    [script]: /immutable/,
+  };
+  for (const [path, cache] of Object.entries(cached)) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["content-security-policy"]).toContain("frame-ancestors");
+    expect(headers["cache-control"]).toMatch(cache);
+  }
+});
