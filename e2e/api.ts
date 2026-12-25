@@ -66,20 +66,28 @@ export async function sendEmailsTo(...people: string[]) {
   );
 }
 
-/** The link of the last email to an address, from the fake mail server. */
-export async function linkIn(email: string, subject: string): Promise<string> {
+/**
+ * The link of the last email to an address, from the fake mail server. With many
+ * subjects, any of them, for when a new version of the emails is being tested.
+ */
+export async function linkIn(email: string, ...subjects: string[]): Promise<string> {
   const read = async (path: string) =>
     (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
-  const query = encodeURIComponent(`to:"${email}" subject:"${subject}"`);
+  const find = async (subject: string) =>
+    (
+      await read(
+        `search?query=${encodeURIComponent(`to:"${email}" subject:"${subject}"`)}`
+      )
+    ).messages;
   for (let tries = 0; tries < 20; tries++) {
-    const [message] = (await read(`search?query=${query}`)).messages;
+    const [message] = (await Promise.all(subjects.map(find))).flat();
     if (message) {
       const { Text: text } = await read(`message/${message.ID}`);
       return text.match(/https?:\/\/\S+/)[0];
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  throw new Error(`No "${subject}" email arrived for ${email}`);
+  throw new Error(`No "${subjects.join('" or "')}" email arrived for ${email}`);
 }
 
 export async function sessionOf({ email, password }: Account): Promise<string> {
