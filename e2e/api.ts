@@ -1,8 +1,14 @@
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 /** What the tests need that isn't what they test, done without the browser. */
 export const BFF_URL = process.env.BFF_URL ?? "http://localhost:5001";
 const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
+/** Pages of the ARTA account */
+export const SITE_URL = process.env.SITE_URL ?? "http://localhost:3008";
+export const SSO_URL = process.env.SSO_URL ?? "http://localhost:3001";
+/** What was done before the app was registered in the SSO */
+export const BEFORE = join(__dirname, "before.json");
 
 export interface Account {
   name: string;
@@ -88,6 +94,13 @@ export async function linkIn(email: string, ...subjects: string[]): Promise<stri
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`No "${subjects.join('" or "')}" email arrived for ${email}`);
+}
+
+/** The name that the last email to an address came from. */
+export async function senderOf(email: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const found = await fetch(`${MAILBOX_URL}/api/v1/search?query=${query}`);
+  return (await found.json()).messages[0].From.Name;
 }
 
 export async function sessionOf({ email, password }: Account): Promise<string> {
