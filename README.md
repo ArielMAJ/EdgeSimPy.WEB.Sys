@@ -34,7 +34,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com SITE_ADMINS=e2e-admin-site@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up` |
 | `make e2e-before` | Before those two, with the same variables, to also test that the accounts from before the app was registered in the SSO still work |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |

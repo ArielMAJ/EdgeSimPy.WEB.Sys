@@ -124,6 +124,9 @@ export async function isAdmin(account: Account): Promise<boolean> {
   return currentUser.isAdmin;
 }
 
+/** Manages the apps in the site of the ARTA account. Its email is in SITE_ADMINS */
+export const SITE_ADMIN = admin("site");
+
 let created = 0;
 export function newPerson(name = "Ana Souza"): Account {
   created += 1;
