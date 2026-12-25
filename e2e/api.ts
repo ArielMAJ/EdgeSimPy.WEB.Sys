@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 /** What the tests need that isn't what they test, done without the browser. */
@@ -7,8 +6,6 @@ const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
 /** Pages of the ARTA account */
 export const SITE_URL = process.env.SITE_URL ?? "http://localhost:3008";
 export const SSO_URL = process.env.SSO_URL ?? "http://localhost:3001";
-/** What was done before the app was registered in the SSO */
-export const BEFORE = join(__dirname, "before.json");
 
 export interface Account {
   name: string;

@@ -1,6 +1,0 @@
-# The SSO as it was in production before the app was registered: without any app, and with
-# accounts that are of none. Starting again without this file registers it
-services:
-  sso:
-    environment:
-      FIRST_APP: ""

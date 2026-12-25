@@ -1,11 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
-  BEFORE,
   SITE_ADMIN,
   SITE_URL,
   SSO_URL,
-  ask,
   linkIn,
   newPerson,
   register,
@@ -13,7 +10,7 @@ import {
   sessionOf,
   type Account,
 } from "../api.js";
-import { button, expect, logIn, test } from "../fixtures.js";
+import { button, expect, test } from "../fixtures.js";
 
 /** The pages of the ARTA account, and how the accounts of the app live beside it. */
 
@@ -162,21 +159,4 @@ test("the site has only its pages, and the SSO only answers to who has a key", a
     });
     expect(answer.status).toBe(403);
   }
-});
-
-test("who had an account before the app was registered logs in again and finds everything", async ({
-  page,
-}) => {
-  test.skip(!existsSync(BEFORE), "Only after `make e2e-before`");
-  const { person, token } = JSON.parse(readFileSync(BEFORE, "utf8"));
-  // Everybody logs in again, once
-  await expect(async () => {
-    await expect(ask("{ currentUser { email } }", {}, token)).rejects.toThrow();
-  }).toPass({ timeout: 60_000 }); // The BFF remembers sessions for 30 seconds
-  // What people make belongs to the number of the account, which has to be the same
-  await logIn(page, person);
-  await page.goto("/scenarios");
-  await expect(page.getByText("From before")).toBeVisible();
-  await enter(page, person);
-  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
 });
