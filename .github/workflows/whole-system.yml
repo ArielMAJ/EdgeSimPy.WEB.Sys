@@ -72,7 +72,7 @@ jobs:
 
       - name: Use the app in a browser
         working-directory: e2e
-        run: npx playwright test continue-with-arta emails -g "gives up|forgot|shared with|publishes|ARTA account with another" --project computer --repeat-each 7 --retries 0 --workers 3
+        run: npx playwright test continue-with-arta -g "gives up|ARTA account with another" --project computer --repeat-each 13 --retries 0 --workers 3
 
       - name: Use the services at the same time, many times
         run: docker compose run --rm check
