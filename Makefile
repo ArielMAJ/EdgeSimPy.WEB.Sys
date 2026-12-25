@@ -24,7 +24,7 @@ check: ## Use the running system from sign up to results, and say if something i
 	$(COMPOSE) run --rm check
 
 .PHONY: e2e
-e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3 and LIMITS_MULTIPLIER=3.
+e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3 and LIMITS_MULTIPLIER=5.
 	cd e2e && npm ci && npx playwright install chromium && npm test
 
 .PHONY: e2e-before
