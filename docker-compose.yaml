@@ -216,6 +216,8 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       # The links of the emails open the app
+      # Between two emails that someone asks for. The tests don't wait
+      EMAIL_WAIT_SECONDS: ${EMAIL_WAIT_SECONDS:-60}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
@@ -250,6 +252,8 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       REDIS_URL: redis://redis:6379/1
+      # Between two emails that someone asks for. The tests don't wait
+      EMAIL_WAIT_SECONDS: ${EMAIL_WAIT_SECONDS:-60}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${SITE_NOTIFICATIONS_API_KEY:-local-only-site-key-change-it-on-servers}
       # Who answers in the page about privacy

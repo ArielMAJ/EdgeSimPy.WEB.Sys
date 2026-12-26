@@ -27,6 +27,7 @@ env:
   EMAILS_PER_DAY: "2000"
   # The mailbox refuses the others, as a mail server that fails
   MAILBOX_ALLOWS: '@example\.com$'
+  EMAIL_WAIT_SECONDS: "0"
 
 jobs:
   test:
