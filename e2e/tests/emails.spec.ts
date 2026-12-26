@@ -2,6 +2,7 @@ import {
   ADMINS,
   BFF_URL,
   ask,
+  codeIn,
   linkIn,
   newPerson,
   register,
@@ -336,4 +337,31 @@ test("who came with ARTA adds a password, and then can disconnect it", async ({
   await expect(button(page, "Add password")).toHaveCount(0);
   await button(page, "Disconnect ARTA account").click();
   await expect(button(page, "Connect ARTA account")).toBeVisible();
+});
+
+test("who can't use the password connects both with a code sent by email", async ({
+  page,
+}) => {
+  const person = newPerson();
+  // Nobody confirmed this one, so it can be of someone who only knew the email
+  await register(person);
+  await sendEmailsTo(person.email);
+  await haveArta(page, { ...person, password: "Another-for-tests-2!" });
+  await page.goto("/login");
+  await button(page, "Continue with ARTA").click();
+  await button(page, "Continue").click();
+  await button(page, "Email me a code").click();
+  const code = await codeIn(person.email);
+  const field = page.getByLabel("Code", { exact: true });
+  await field.fill(code === "000000" ? "000001" : "000000");
+  await button(page, "Connect accounts").click();
+  await expect(page.getByText("Incorrect code.")).toBeVisible();
+  await field.fill(code);
+  await button(page, "Connect accounts").click();
+  await expect(page).not.toHaveURL(/login|3008/);
+  // The owner is told, and the password from before doesn't open it anymore
+  await linkIn(person.email, "New login method");
+  await expect(sessionOf(person)).rejects.toThrow("Invalid email or password");
+  await page.goto("/account");
+  await expect(page.getByText("No password set")).toBeVisible();
 });
