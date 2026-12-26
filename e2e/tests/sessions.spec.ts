@@ -1,8 +1,8 @@
 import { newPerson, register, sessionIn, sessionOf } from "../api.js";
 import { button, createCity, expect, logIn, test } from "../fixtures.js";
 
-const ELSEWHERE = /^You logged in somewhere else/;
-const RESTORED = /^These are your changes from before/;
+const ELSEWHERE = /^Your session ended because/;
+const RESTORED = /^Your unsaved changes were restored/;
 
 test("a new login ends the one before, which says why and comes back to the same page", async ({
   page,
@@ -107,7 +107,7 @@ test("a city that wasn't saved comes back after logging in again", async ({
   await name.fill("Salvador port");
   await page.reload();
   await expect(name).toHaveValue("Salvador port");
-  await button(page, "Discard them").click();
+  await button(page, "Discard changes").click();
   await expect(name).toHaveValue("Salvador centre");
   await page.reload();
   await expect(name).toHaveValue("Salvador centre");
@@ -130,7 +130,7 @@ test("a simulation being prepared is there after logging out and in", async ({
   page,
   person,
 }) => {
-  await button(page, "Try the example city").click();
+  await button(page, "Use the example city").click();
   await expect(button(page, "Start simulation")).toBeVisible();
   await expect(page.getByText(RESTORED)).toHaveCount(0);
   await page.getByLabel(/^Steps/).fill("25");
@@ -155,7 +155,7 @@ test("a simulation being prepared is there after logging out and in", async ({
 test("the most common passwords are refused", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("switch", { name: "Create account" }).click();
-  await page.getByLabel("Name and surname").fill("Ana Souza");
+  await page.getByLabel("Full name").fill("Ana Souza");
   await page.getByLabel("Email").fill(newPerson().email);
   await page.getByLabel("Password", { exact: true }).fill("P@ssw0rd!");
   await button(page, "Create account").click();

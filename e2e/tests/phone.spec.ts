@@ -6,7 +6,7 @@ test("who has nothing yet sees where to start in every list", async ({
   page,
   person,
 }) => {
-  const start = page.getByText("Start here");
+  const start = page.getByText("Getting started");
   for (const path of ["/", "/scenarios"]) {
     await page.goto(path);
     await expect(start).toBeVisible();
@@ -25,7 +25,7 @@ test("the map of a simulation comes before the rest", async ({
   await simulateExample(page);
   const top = async (what: ReturnType<typeof button>) =>
     (await what.boundingBox())!.y;
-  const map = await top(page.getByText("How to read it"));
+  const map = await top(page.getByText("Legend"));
   const numbers = await top(page.getByText("Average delay"));
   const code = await top(button(page, "Open the code"));
   expect(map).toBeLessThan(330);
@@ -38,5 +38,5 @@ test("the map of a simulation comes before the rest", async ({
 
   await page.goto("/");
   await expect(page.getByText(/^Ignis v1 on/)).toBeVisible();
-  await expect(page.getByText("Start here")).toBeHidden();
+  await expect(page.getByText("Getting started")).toBeHidden();
 });

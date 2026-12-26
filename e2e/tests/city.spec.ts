@@ -39,14 +39,14 @@ test("a city is drawn at random, all of it or only a part, and undone", async ({
 }) => {
   await page.goto("/scenarios/new");
   const first = await download(page);
-  await button(page, "Where users are").click();
+  await button(page, "User positions").click();
   const users = await download(page);
   expect(where(users.User)).not.toBe(where(first.User));
   expect(where(users.EdgeServer)).toBe(where(first.EdgeServer));
 
   // It says that this one would be lost, and it can come back
-  await expect(page.getByText(/^This makes a whole new city/)).toBeVisible();
-  await button(page, "Draw everything again").click();
+  await expect(page.getByText(/^A new city will replace/)).toBeVisible();
+  await button(page, "Regenerate entire city").click();
   const all = await download(page);
   expect(where(all.EdgeServer)).not.toBe(where(first.EdgeServer));
   await button(page, "Undo").click();
@@ -62,37 +62,37 @@ test("the size of a city changes in the map, keeps what it has, and it runs", as
   await page.goto("/scenarios/new");
   await tab(page, "Map").click();
   const first = await download(page);
-  await button(page, "More: Places across").click();
+  await button(page, "More: Width (places)").click();
   const wider = await download(page);
   expect(wider.BaseStation).toHaveLength(first.BaseStation.length + 4);
   expect(wider.User).toEqual(first.User);
   expect(wider.EdgeServer).toEqual(first.EdgeServer);
 
   // What was at the edges moves, and nothing is lost
-  await page.getByLabel("Places across", { exact: true }).fill("2");
-  await page.getByLabel("Places down", { exact: true }).fill("3");
+  await page.getByLabel("Width (places)", { exact: true }).fill("2");
+  await page.getByLabel("Height (places)", { exact: true }).fill("3");
   await page.getByLabel("Name", { exact: true }).click();
-  await expect(page.getByText(/^What was in the places you removed/)).toBeVisible();
+  await expect(page.getByText(/^Items from the removed places/)).toBeVisible();
   const smaller = await download(page);
   expect(smaller.BaseStation).toHaveLength(2 * 3 + 1);
   expect(smaller.User).toHaveLength(first.User.length);
   expect(smaller.EdgeServer).toHaveLength(first.EdgeServer.length);
 
   // Growing it again brings it back, and going back is one step
-  await page.getByLabel("Places across", { exact: true }).fill("4");
-  await page.getByLabel("Places down", { exact: true }).fill("4");
+  await page.getByLabel("Width (places)", { exact: true }).fill("4");
+  await page.getByLabel("Height (places)", { exact: true }).fill("4");
   await page.getByLabel("Name", { exact: true }).click();
   expect(await download(page)).toEqual(first);
-  await button(page, "Less: Places across").click();
-  await button(page, "Less: Places down").click();
+  await button(page, "Less: Width (places)").click();
+  await button(page, "Less: Height (places)").click();
   await button(page, "Undo").click();
   expect(await download(page)).toEqual(first);
 
   // The random page says that it leaves this city alone
-  await button(page, "Less: Places across").click();
+  await button(page, "Less: Width (places)").click();
   await tab(page, "Random").click();
-  await expect(page.getByText(/^Choosing here doesn't change your city/)).toBeVisible();
-  await expect(button(page, "Draw a new city like this")).toBeVisible();
+  await expect(page.getByText(/^These settings do not affect/)).toBeVisible();
+  await expect(button(page, "Generate a new city")).toBeVisible();
 
   await page.getByLabel("Name", { exact: true }).fill("Small city");
   await button(page, "Save").click();
@@ -116,9 +116,9 @@ test("a saved city opens in the same page, and any part is changed by hand", asy
   }
   await tab(page, "All").click();
   await page.getByRole("button", { name: /^Users 1\b/ }).first().click();
-  await tab(page, "Walks around").click();
+  await tab(page, "Moving").click();
   await button(page, "Save changes").click();
-  await expect(page.getByText(/^Not saved yet\. A draft stays/)).toBeVisible();
+  await expect(page.getByText(/^Not saved\. A draft is kept/)).toBeVisible();
   await button(page, "Save").click();
   await expect(page).toHaveURL(/scenarios$/);
 });
@@ -138,7 +138,7 @@ test("on a phone the whole city is in sight, and comes closer", async ({
   expect(all.x).toBeGreaterThanOrEqual(0);
   expect(all.x + all.width).toBeLessThanOrEqual(390);
 
-  await button(page, "Closer").click();
+  await button(page, "Zoom in").click();
   await expect.poll(async () => (await box()).width).toBeGreaterThan(all.width * 1.4);
   const near = await box();
   const session = await page.context().newCDPSession(page);
@@ -152,7 +152,7 @@ test("on a phone the whole city is in sight, and comes closer", async ({
   for (const dx of [-10, -25, -40, -60]) await touch("touchMove", dx);
   await touch("touchEnd");
   expect((await box()).x).toBeLessThan(near.x - 20);
-  await button(page, "See all of it").click();
+  await button(page, "Fit to screen").click();
   await expect.poll(async () => Math.round((await box()).width)).toBe(
     Math.round(all.width)
   );

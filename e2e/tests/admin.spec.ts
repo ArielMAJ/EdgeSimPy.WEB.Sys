@@ -8,7 +8,7 @@ test("an admin finds a person and gives credits", async ({
 }) => {
   await expect(page.getByRole("tab", { name: "Admin" })).toHaveCount(0);
   await page.goto("/admin");
-  await expect(page.getByText("Only admins can see this page.")).toBeVisible();
+  await expect(page.getByText("Access restricted to administrators.")).toBeVisible();
 
   const context = await browser.newContext();
   const admin = await context.newPage();
@@ -18,13 +18,13 @@ test("an admin finds a person and gives credits", async ({
   // Other tests create people at the same time
   await expect(admin.getByRole("button", { name: /^Open / })).toHaveCount(1);
   await button(admin, `Open ${person.name}`).click();
-  await button(admin, "Give 10 credits").click();
-  await expect(admin.getByText("Given by an admin")).toBeVisible();
+  await button(admin, "Grant 10 credits").click();
+  await expect(admin.getByText("Granted by an administrator")).toBeVisible();
   await context.close();
 
   await page.goto("/account");
   await expect(
-    page.getByRole("link", { name: /^20 credits left/ }).first()
+    page.getByRole("link", { name: /^20 credits available/ }).first()
   ).toBeVisible();
 });
 
@@ -38,7 +38,7 @@ test("an admin changes and hides an algorithm that comes with the app", async ({
   await logIn(admin, ADMINS.page);
   await admin.goto("/algorithms/faticanti");
   await expect(
-    admin.getByText(/^It comes with the app\. If you change/)
+    admin.getByText(/^This algorithm is included with the platform/)
   ).toBeVisible();
   await expect(button(admin, "Delete algorithm")).toHaveCount(0);
 
@@ -50,7 +50,7 @@ test("an admin changes and hides an algorithm that comes with the app", async ({
       admin.getByRole("textbox", { name: "Description" })
     ).toHaveCount(0);
   };
-  const show = async (who: "Only who I choose" | "Everyone here") => {
+  const show = async (who: "Restricted" | "All users") => {
     await button(admin, "Share").click();
     await admin.getByRole("radio", { name: who }).click();
   };
@@ -64,21 +64,21 @@ test("an admin changes and hides an algorithm that comes with the app", async ({
   await expect(button(page, "Copy link")).toBeVisible();
   await expect(button(page, "Name and description")).toHaveCount(0);
 
-  await show("Only who I choose");
+  await show("Restricted");
   await expect(
-    admin.getByText(/^Only admins and the people below/)
+    admin.getByText(/^Only administrators and the people listed below/)
   ).toBeVisible();
   await button(admin, "Save").last().click();
-  await expect(admin.getByText("Hidden: only admins see it")).toBeVisible();
+  await expect(admin.getByText("Hidden: visible to administrators only")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("You can't open this")).toBeVisible();
+  await expect(page.getByText("Content unavailable")).toBeVisible();
   await page.goto("/algorithms");
   await expect(page.getByText("Argos", { exact: true })).toBeVisible();
   await expect(page.getByText("Faticanti", { exact: true })).toHaveCount(0);
 
-  await show("Everyone here");
+  await show("All users");
   await button(admin, "Publish").click();
-  await expect(admin.getByText("Everyone can see it now")).toBeVisible();
+  await expect(admin.getByText("Published")).toBeVisible();
   await button(admin, "OK").click();
   await described(original);
   await context.close();
@@ -116,7 +116,7 @@ test("an account has limits of its own until they are restored", async ({
   await amount.fill("37");
   await amount.blur();
   await expect(
-    sheet.getByText(`Own limit. The default is ${everyone}`)
+    sheet.getByText(`Individual limit. Default: ${everyone}`)
   ).toBeVisible();
   await save.click();
   await expect(save).toBeDisabled();
@@ -138,7 +138,7 @@ test("not even an admin saves a version of what comes with the app", async ({
 }) => {
   await logIn(page, ADMINS.page);
   await page.goto("/algorithms/ignis");
-  await expect(button(page, "Save as my copy")).toBeVisible();
+  await expect(button(page, "Save as a copy")).toBeVisible();
   await expect(button(page, "Save version")).toHaveCount(0);
   const save = ask(
     `mutation ($input: VersionInput!) {

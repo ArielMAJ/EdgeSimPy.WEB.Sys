@@ -14,7 +14,7 @@ export const button = (page: Page, name: string | RegExp) =>
 
 /** From the first page. An earlier app asks if the city is good before opening it. */
 export async function createCity(page: Page) {
-  await button(page, "Create my own").click();
+  await button(page, "Create a scenario").click();
   const use = button(page, "Use this city");
   const save = button(page, "Save");
   await expect(use.or(save)).toBeVisible();
@@ -23,7 +23,7 @@ export async function createCity(page: Page) {
 
 /** The example city, simulated with one algorithm. Ends in the recording. */
 export async function simulateExample(page: Page) {
-  await button(page, "Try the example city").click();
+  await button(page, "Use the example city").click();
   await button(page, "Start simulation").click();
   await expect(button(page, "Play")).toBeVisible({ timeout: 60_000 });
 }
@@ -33,7 +33,7 @@ export async function signUpToArta(
   page: Page,
   { name, email, password }: Account
 ) {
-  await page.getByLabel("Name and surname").fill(name);
+  await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await button(page, "Create account").click();

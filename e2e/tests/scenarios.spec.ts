@@ -17,7 +17,7 @@ test("a city is created, changed and deleted", async ({ page, person }) => {
   await button(page, "Delete scenario").click();
   await expect(page.getByText("Salvador port")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText("Start here")).toBeVisible();
+  await expect(page.getByText("Getting started")).toBeVisible();
 });
 
 test("nobody sees the simulations of someone else", async ({
@@ -37,6 +37,6 @@ test("nobody sees the simulations of someone else", async ({
   await register(other);
   await logIn(stranger, other);
   await stranger.goto(address);
-  await expect(stranger.getByText(/It was not found|You can't open this/)).toBeVisible();
+  await expect(stranger.getByText(/not found|Content unavailable/)).toBeVisible();
   await context.close();
 });
