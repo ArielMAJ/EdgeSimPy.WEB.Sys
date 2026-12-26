@@ -24,6 +24,7 @@ export default defineConfig({
   projects: [
     {
       name: "computer",
+      testIgnore: "who-gets-in.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
@@ -34,6 +35,13 @@ export default defineConfig({
       use: devices["Pixel 7"],
       // The rest doesn't depend on the size, and accounts are limited by the hour
       testMatch: "simulation.spec.ts",
+    },
+    {
+      // Closes the app to new accounts, which every other test creates
+      name: "alone",
+      dependencies: ["computer", "phone"],
+      use: devices["Desktop Chrome"],
+      testMatch: "who-gets-in.spec.ts",
     },
   ],
 });
