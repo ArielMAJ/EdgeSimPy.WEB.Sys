@@ -51,7 +51,7 @@ test("only the invited create an account, and who has one goes on", async ({
   await change({ who_registers: "list", emails: [invited.email] });
   await fillNew(page, stranger);
   await expect(
-    page.getByText("Registration is restricted to authorized email addresses.").last()
+    page.getByText("This email is not authorized to register.").last()
   ).toBeVisible();
   await fillNew(page, invited);
   await expect(page).not.toHaveURL(/login/);
