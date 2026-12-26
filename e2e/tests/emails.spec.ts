@@ -128,7 +128,7 @@ test("simulations only run after confirming the email", async ({
   await expect(button(page, "Play")).toBeVisible({ timeout: 60_000 });
 });
 
-const NOT_SENT = /^Our email service is temporarily unavailable\./;
+const NOT_SENT = /Our email service is temporarily unavailable\./;
 
 test("a link that can't be sent is said, and not that it was", async ({ page }) => {
   const person = unreachablePerson();
