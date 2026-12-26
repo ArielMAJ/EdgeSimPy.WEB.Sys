@@ -22,6 +22,11 @@ env:
   ADMIN_EMAILS: e2e-admin-emails@example.com
   MAX_ACCOUNTS: "300"
   LIMITS_MULTIPLIER: "5"
+  # Each new account is told to the owner
+  EMAILS_PER_HOUR: "2000"
+  EMAILS_PER_DAY: "2000"
+  # The mailbox refuses the others, as a mail server that fails
+  MAILBOX_ALLOWS: '@example\.com$'
 
 jobs:
   test:

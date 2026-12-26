@@ -100,6 +100,24 @@ export const linkIn = async (email: string, ...subjects: string[]) =>
 export const codeIn = async (email: string) =>
   (await textOf(email, ["code"])).match(/^\d{6}$/m)![0];
 
+/** Who hears about new accounts and limits, as in docker-compose.yaml */
+const OWNER = process.env.REPORTS_TO ?? "owner@example.com";
+
+interface Mail {
+  From: { Name: string };
+  Subject: string;
+  Text: string;
+}
+
+/** The emails to the owner of the platform that have a text, the newest first. */
+export async function toldOwner(text: string): Promise<Mail[]> {
+  const read = async (path: string) =>
+    (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
+  const query = encodeURIComponent(`to:"${OWNER}" "${text}"`);
+  const { messages } = await read(`search?query=${query}`);
+  return Promise.all(messages.map(({ ID }: { ID: string }) => read(`message/${ID}`)));
+}
+
 /** The name that the last email to an address came from. */
 export async function senderOf(email: string): Promise<string> {
   const query = encodeURIComponent(`to:"${email}"`);
@@ -144,6 +162,12 @@ export const askSso = (
     headers: { "API-KEY": key, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
+
+/** Someone whose emails the fake mail server refuses. */
+export const unreachablePerson = (): Account => {
+  const person = newPerson();
+  return { ...person, email: person.email.replace("@", "@refused.") };
+};
 
 let created = 0;
 export function newPerson(name = "Ana Souza"): Account {

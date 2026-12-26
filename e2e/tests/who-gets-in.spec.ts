@@ -4,6 +4,7 @@ import {
   newPerson,
   register,
   sessionOf,
+  toldOwner,
   type Account,
 } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
@@ -31,6 +32,15 @@ async function change(rules: Partial<typeof OPEN>) {
   expect(answer.status, await answer.text()).toBe(204);
 }
 
+/** The switches of the Alerts page of the backoffice */
+async function alerts(on: { signups?: boolean; limits?: boolean }) {
+  const answer = await askSso("PUT", "/alerts", { ...on, by: "arta:e2e" });
+  expect(answer.status, await answer.text()).toBe(200);
+}
+
+const told = (text: string) =>
+  expect.poll(async () => (await toldOwner(text)).length).toBeGreaterThan(0);
+
 const fillNew = async (page: Page, person: Account) => {
   await page.goto("/login");
   await page.getByRole("switch", { name: "Create account" }).click();
@@ -41,7 +51,10 @@ const fillNew = async (page: Page, person: Account) => {
 };
 
 test.describe.configure({ mode: "serial" });
-test.afterAll(() => change(OPEN));
+test.afterAll(async () => {
+  await change(OPEN);
+  await alerts({ signups: true, limits: true });
+});
 
 test("only the invited create an account, and who has one goes on", async ({
   page,
@@ -104,4 +117,36 @@ test("no more people than the limit, until someone leaves", async () => {
   await sessionOf(one);
   await expect(sessionOf(two)).rejects.toThrow("too many people");
   await sessionOf(one);
+  await told("reached its limit of people logged in");
+});
+
+test("the owner hears when there is no place for more accounts", async () => {
+  await change({ max_accounts: 1 });
+  await expect(register(newPerson())).rejects.toThrow();
+  await told("reached its limit of accounts");
+  // Once a day for each limit
+  await expect(register(newPerson())).rejects.toThrow();
+  await change({});
+  const next = newPerson();
+  await register(next);
+  await told(next.email);
+  expect(await toldOwner("reached its limit of accounts")).toHaveLength(1);
+});
+
+test("the owner hears about each new account, until turning it off", async () => {
+  await change({});
+  const [heard, quiet, last] = [newPerson("Bia Lima"), newPerson(), newPerson()];
+  await register(heard);
+  await told(heard.email);
+  const [mail] = await toldOwner(heard.email);
+  expect(mail.From.Name).toBe("ARTA SSO");
+  expect(mail.Subject).toBe("New account in EdgeSimPy.Web");
+  expect(mail.Text).toContain("Bia Lima");
+
+  await alerts({ signups: false });
+  await register(quiet);
+  await alerts({ signups: true });
+  await register(last);
+  await told(last.email);
+  expect(await toldOwner(quiet.email)).toHaveLength(0);
 });

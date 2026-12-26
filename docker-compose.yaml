@@ -6,7 +6,8 @@ x-postgres: &postgres
   image: postgres:16.3
   restart: unless-stopped
   healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    # By the network, which only answers after the database is prepared
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
     interval: 3s
     timeout: 3s
     retries: 20
@@ -277,6 +278,10 @@ services:
         [{"id": "arta", "name": "ARTA", "origins": ["${SITE_URL:-http://localhost:${SITE_PORT:-3008}}"],
         "api_key_sha256": "${SITE_NOTIFICATIONS_API_KEY_SHA256:-f8f75b6f0224c4cdc3c482e97025afbb1fa6e133d12ab5abbfe38f5d1d2a2300}"}]
       # By default nothing is really sent: the emails stay in the mailbox below
+      # Who hears about each new account, and about limits that were reached
+      REPORTS_TO: ${REPORTS_TO:-owner@example.com}
+      MAX_PER_HOUR: ${EMAILS_PER_HOUR:-80}
+      MAX_PER_DAY: ${EMAILS_PER_DAY:-300}
       SMTP_HOST: ${SMTP_HOST:-mailbox}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -313,6 +318,9 @@ services:
   # A fake mail server. The emails are in http://localhost:8025
   mailbox:
     image: axllent/mailpit:v1.27.11
+    environment:
+      # Refuses the others, to see what happens when an email can't be sent
+      MP_SMTP_ALLOWED_RECIPIENTS: ${MAILBOX_ALLOWS:-}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
