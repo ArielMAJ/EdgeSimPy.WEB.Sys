@@ -207,7 +207,7 @@ test("who something is shared with gets its link by email", async ({
   await mail.close();
   await expect(async () => {
     await other.goto(link);
-    await expect(other.getByText(/by Ana Souza/)).toBeVisible({
+    await expect(other.getByText(/belongs to Ana Souza/)).toBeVisible({
       timeout: 4_000,
     });
   }).toPass({ timeout: 60_000 });

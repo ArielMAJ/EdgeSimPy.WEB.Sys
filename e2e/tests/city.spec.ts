@@ -62,7 +62,7 @@ test("the size of a city changes in the map, keeps what it has, and it runs", as
   await page.goto("/scenarios/new");
   await tab(page, "Map").click();
   const first = await download(page);
-  await button(page, "More: Places across").click();
+  await button(page, "More: Width (places)").click();
   const wider = await download(page);
   expect(wider.BaseStation).toHaveLength(first.BaseStation.length + 4);
   expect(wider.User).toEqual(first.User);
@@ -83,13 +83,13 @@ test("the size of a city changes in the map, keeps what it has, and it runs", as
   await page.getByLabel("Height (places)", { exact: true }).fill("4");
   await page.getByLabel("Name", { exact: true }).click();
   expect(await download(page)).toEqual(first);
-  await button(page, "Less: Places across").click();
-  await button(page, "Less: Places down").click();
+  await button(page, "Less: Width (places)").click();
+  await button(page, "Less: Height (places)").click();
   await button(page, "Undo").click();
   expect(await download(page)).toEqual(first);
 
   // The random page says that it leaves this city alone
-  await button(page, "Less: Places across").click();
+  await button(page, "Less: Width (places)").click();
   await tab(page, "Random").click();
   await expect(page.getByText(/^These settings do not affect/)).toBeVisible();
   await expect(button(page, "Generate a new city")).toBeVisible();
