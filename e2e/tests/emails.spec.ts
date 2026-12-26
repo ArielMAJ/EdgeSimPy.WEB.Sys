@@ -131,6 +131,21 @@ test("simulations only run after confirming the email", async ({
 
 const NOT_SENT = /Our email service is temporarily unavailable\./;
 
+test("another link can only be asked for after a minute", async ({ page }) => {
+  const person = newPerson();
+  await sendEmailsTo(person.email);
+  await page.clock.install();
+  await register(person);
+  await logIn(page, person);
+  const resend = button(page, "Resend");
+  await resend.click();
+  await expect(page.getByText(/^Email sent to/)).toBeVisible();
+  await expect(resend).toBeDisabled();
+  await expect(resend).toContainText(/(1:00|0:5\d)/);
+  await page.clock.fastForward(61_000);
+  await expect(resend).toBeEnabled();
+});
+
 test("a link that can't be sent is said, and not that it was", async ({ page }) => {
   const person = unreachablePerson();
   await sendEmailsTo(person.email);
