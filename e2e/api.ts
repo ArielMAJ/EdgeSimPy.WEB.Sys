@@ -69,11 +69,7 @@ export async function sendEmailsTo(...people: string[]) {
   );
 }
 
-/**
- * The link of the last email to an address, from the fake mail server. With many
- * subjects, any of them, for when a new version of the emails is being tested.
- */
-export async function linkIn(email: string, ...subjects: string[]): Promise<string> {
+async function textOf(email: string, subjects: string[]): Promise<string> {
   const read = async (path: string) =>
     (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
   const find = async (subject: string) =>
@@ -86,12 +82,23 @@ export async function linkIn(email: string, ...subjects: string[]): Promise<stri
     const [message] = (await Promise.all(subjects.map(find))).flat();
     if (message) {
       const { Text: text } = await read(`message/${message.ID}`);
-      return text.match(/https?:\/\/\S+/)[0];
+      return text;
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`No "${subjects.join('" or "')}" email arrived for ${email}`);
 }
+
+/**
+ * The link of the last email to an address, from the fake mail server. With many
+ * subjects, any of them, for when a new version of the emails is being tested.
+ */
+export const linkIn = async (email: string, ...subjects: string[]) =>
+  (await textOf(email, subjects)).match(/https?:\/\/\S+/)![0];
+
+/** The code of the last email to an address */
+export const codeIn = async (email: string) =>
+  (await textOf(email, ["code"])).match(/^\d{6}$/m)![0];
 
 /** Who hears about new accounts and limits, as in docker-compose.yaml */
 const OWNER = process.env.REPORTS_TO ?? "owner@example.com";
