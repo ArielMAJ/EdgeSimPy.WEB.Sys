@@ -125,6 +125,19 @@ export async function isAdmin(account: Account): Promise<boolean> {
 export const SSO_ADMIN_KEY =
   process.env.SSO_ADMIN_KEY ?? "local-only-backoffice-key-change-it-on-servers";
 
+/** As the backoffice, or as an app with its key */
+export const askSso = (
+  method: string,
+  path: string,
+  body?: object,
+  key = SSO_ADMIN_KEY
+) =>
+  fetch(`${SSO_URL}${path}`, {
+    method,
+    headers: { "API-KEY": key, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+
 let created = 0;
 export function newPerson(name = "Ana Souza"): Account {
   created += 1;

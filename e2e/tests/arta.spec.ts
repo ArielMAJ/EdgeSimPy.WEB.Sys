@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
-  SSO_ADMIN_KEY,
+  askSso,
   SITE_URL,
   SSO_URL,
   linkIn,
@@ -104,12 +104,7 @@ test("someone deletes the ARTA account, and the one of the app stays", async ({
 });
 
 test("the backoffice creates an app, and its key works in the SSO until it is turned off", async () => {
-  const send = (method: string, path: string, body?: object, key = SSO_ADMIN_KEY) =>
-    fetch(`${SSO_URL}${path}`, {
-      method,
-      headers: { "API-KEY": key, "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
-    });
+  const send = askSso;
   const by = "arta:e2e";
   const id = `e2e-${Date.now()}`;
   const url = "https://made.example.com";
