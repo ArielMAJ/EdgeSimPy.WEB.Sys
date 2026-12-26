@@ -72,20 +72,20 @@ test("who already has an account here connects both with its password", async ({
   await goOn(page);
   await button(page, "Continue").click();
   await expect(
-    page.getByText("You already have an account here")
+    page.getByText("You already have an account")
   ).toBeVisible();
 
   // The email alone, or the password of the other account, opens nothing
-  const password = page.getByLabel("Password of your account here");
+  const password = page.getByLabel("EdgeSimPy.Web password");
   await password.fill(arta.password);
-  await button(page, "Connect the accounts").click();
-  await expect(page.getByText("This password is wrong.")).toBeVisible();
+  await button(page, "Connect accounts").click();
+  await expect(page.getByText("Incorrect password.")).toBeVisible();
   await page.goto("/account");
   await expect(page).toHaveURL(/\/login$/);
 
   await goOn(page);
   await password.fill(person.password);
-  await button(page, "Connect the accounts").click();
+  await button(page, "Connect accounts").click();
   await isInside(page, person);
   await logOut(page);
   await goOn(page);
@@ -101,7 +101,7 @@ test("who already has an account here connects both with its password", async ({
   await logOut(page);
   await goOn(page);
   await expect(
-    page.getByText("You already have an account here")
+    page.getByText("You already have an account")
   ).toBeVisible();
 });
 
@@ -115,9 +115,9 @@ test("an ARTA account with another email is connected from the account page", as
   await page.goto("/account");
   await button(page, "Connect ARTA account").click();
   await button(page, "Continue").click();
-  await expect(page.getByText("Confirm that it is you")).toBeVisible();
-  await page.getByLabel("Password of your account here").fill(here.password);
-  await button(page, "Connect the accounts").click();
+  await expect(page.getByText("Confirm your identity")).toBeVisible();
+  await page.getByLabel("EdgeSimPy.Web password").fill(here.password);
+  await button(page, "Connect accounts").click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(button(page, "Disconnect ARTA account")).toBeVisible();
   await logOut(page);
@@ -131,7 +131,7 @@ test("who gives up in the page of ARTA comes back without logging in", async ({
   await haveArta(page, newPerson());
   await goOn(page);
   await button(page, "Cancel").click();
-  await expect(page.getByText(/You didn't let ARTA/)).toBeVisible();
+  await expect(page.getByText(/Login with ARTA was not completed/)).toBeVisible();
   await button(page, "Go back").click();
   await expect(page).toHaveURL(/\/login$/);
 });

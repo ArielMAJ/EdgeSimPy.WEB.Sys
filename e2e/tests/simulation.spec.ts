@@ -4,16 +4,16 @@ test("someone new compares two algorithms and watches one", async ({
   page,
   person,
 }) => {
-  await button(page, "Try the example city").click();
-  await expect(page.getByText("Uses 1 of your 10 credits.")).toBeVisible();
+  await button(page, "Use the example city").click();
+  await expect(page.getByText("Cost: 1. Balance: 10 credits.")).toBeVisible();
   await page.getByRole("checkbox", { name: "Thea" }).click();
   await button(page, "Start 2 simulations").click();
 
   // Each simulation costs one credit
   await expect(
-    page.getByRole("link", { name: /^8 credits left/ })
+    page.getByRole("link", { name: /^8 credits available/ })
   ).toBeVisible();
-  const compare = page.getByRole("checkbox", { name: /^Compare / });
+  const compare = page.getByRole("checkbox", { name: /^Select .+ to compare$/ });
   await expect(compare).toHaveCount(2);
   for (const run of await compare.all()) {
     await expect(run).toBeEnabled({ timeout: 60_000 });

@@ -37,16 +37,16 @@ test("an admin turns emails on for one person", async ({ browser, page }) => {
   const admin = await context.newPage();
   await logIn(admin, ADMINS.emails);
   await admin.getByRole("tab", { name: "Admin" }).click();
-  await expect(admin.getByText("Off for everyone")).toBeVisible();
-  await button(admin, "Change Emails").click();
-  await admin.getByRole("checkbox", { name: "Turned on" }).click();
-  await admin.getByRole("radio", { name: "Chosen people" }).click();
-  await admin.getByLabel("Always have it").fill(chosen.email);
+  await expect(admin.getByText("Disabled for everyone")).toBeVisible();
+  await button(admin, "Edit Emails").click();
+  await admin.getByRole("checkbox", { name: "Enabled" }).click();
+  await admin.getByRole("radio", { name: "Selected users" }).click();
+  await admin.getByLabel("Always enabled for").fill(chosen.email);
   await button(admin, "Add").click();
   await expect(button(admin, `Remove ${chosen.email}`)).toBeVisible();
   await button(admin, "Save").click();
   await expect(button(admin, "Save")).toHaveCount(0);
-  await expect(admin.getByText("On for 1 chosen person")).toBeVisible();
+  await expect(admin.getByText("Enabled for 1 selected user")).toBeVisible();
 
   await register(other);
   await register(chosen);
@@ -57,23 +57,23 @@ test("an admin turns emails on for one person", async ({ browser, page }) => {
   await others.goto("/login");
   await expect(button(others, FORGOT)).toBeVisible();
   await logIn(others, other);
-  await expect(others.getByText("Start here")).toBeVisible();
+  await expect(others.getByText("Getting started")).toBeVisible();
   await expect(others.getByText(NOTICE)).toHaveCount(0);
   await others.close();
 
   // Off is off, also for who was chosen
-  await button(admin, "Change Emails").click();
-  await admin.getByRole("checkbox", { name: "Turned on" }).click();
+  await button(admin, "Edit Emails").click();
+  await admin.getByRole("checkbox", { name: "Enabled" }).click();
   await button(admin, "Save").click();
   await expect(button(admin, "Save")).toHaveCount(0);
-  await expect(admin.getByText("Off for everyone")).toBeVisible();
-  await button(admin, "Change Emails").click();
+  await expect(admin.getByText("Disabled for everyone")).toBeVisible();
+  await button(admin, "Edit Emails").click();
   await expect(
-    admin.getByText(/^On for 1 chosen person, by Ada/).first()
+    admin.getByText(/^Enabled for 1 selected user, by Ada/).first()
   ).toBeVisible();
   await context.close();
   await page.reload();
-  await expect(page.getByText("Start here")).toBeVisible();
+  await expect(page.getByText("Getting started")).toBeVisible();
   await expect(page.getByText(NOTICE)).toHaveCount(0);
 });
 
@@ -88,7 +88,7 @@ test("simulations only run after confirming the email", async ({
   await expect(page.getByText(NOTICE)).toBeVisible();
 
   // Looking around works
-  await button(page, "Try the example city").click();
+  await button(page, "Use the example city").click();
   await expect(page.getByText("Confirm your email to start.")).toBeVisible();
   await expect(button(page, "Start simulation")).toBeDisabled();
   // And the server refuses it too, not only the page
@@ -103,14 +103,14 @@ test("simulations only run after confirming the email", async ({
   ).rejects.toThrow("Confirm your email");
 
   const first = await linkIn(person.email, "Confirm");
-  await button(page, "Send again").click();
-  await expect(page.getByText(/^Sent. Look for it/)).toBeVisible();
+  await button(page, "Resend").click();
+  await expect(page.getByText(/^Email sent to/)).toBeVisible();
   await expect.poll(() => linkIn(person.email, "Confirm")).not.toBe(first);
 
   // Another link cancels the previous one
   const other = await context.newPage();
   await other.goto(first);
-  await expect(other.getByText(/already used or is too old/)).toBeVisible();
+  await expect(other.getByText(/has expired or was already used/)).toBeVisible();
   await other.close();
   const link = await linkIn(person.email, "Confirm");
   const mail = await context.newPage();
@@ -142,9 +142,9 @@ test("someone who forgot the password chooses a new one", async ({
   await expect(button(phone, "Log in")).toHaveCount(0);
   await phone.getByRole("textbox", { name: "Email" }).fill(person.email);
   await button(phone, "Send link").click();
-  await expect(phone.getByText("Look at your email")).toBeVisible();
+  await expect(phone.getByText("Check your email")).toBeVisible();
 
-  const link = await linkIn(person.email, "Choose a new password");
+  const link = await linkIn(person.email, "Set a new password");
   await phone.goto(link);
   const password = "Another-for-tests-2!";
   await phone.getByLabel("New password").fill("weak");
@@ -153,7 +153,7 @@ test("someone who forgot the password chooses a new one", async ({
   await button(phone, "Change password").click();
   await expect(phone.getByText(/Your password was changed/)).toBeVisible();
   await logIn(phone, { ...person, password });
-  await expect(phone.getByText("Start here")).toBeVisible();
+  await expect(phone.getByText("Getting started")).toBeVisible();
   await linkIn(person.email, "was changed");
 
   // The old password and the link stopped working
@@ -162,7 +162,7 @@ test("someone who forgot the password chooses a new one", async ({
   await again.goto(link);
   await again.getByLabel("New password").fill(password);
   await button(again, "Change password").click();
-  await expect(again.getByText(/already used or is too old/)).toBeVisible();
+  await expect(again.getByText(/has expired or was already used/)).toBeVisible();
   await context.close();
 
   // The first device is logged out. The BFF remembers sessions for 30 seconds
@@ -185,9 +185,9 @@ test("who something is shared with gets its link by email", async ({
   await page.getByLabel("Name", { exact: true }).fill("Salvador");
   await button(page, "Save").click();
   await button(page, "Share").click();
-  await page.getByLabel("Email of the person").fill(friend.email);
+  await page.getByLabel("Email address").fill(friend.email);
   await button(page, "Save").last().click();
-  await expect(page.getByLabel("Email of the person")).toHaveCount(0);
+  await expect(page.getByLabel("Email address")).toHaveCount(0);
 
   // The link asks for a login first, and then opens what was shared
   const link = await linkIn(friend.email, "with you");
@@ -200,7 +200,7 @@ test("who something is shared with gets its link by email", async ({
   await button(other, "Log in").click();
   await expect(other).toHaveURL(link);
   // Until the email is confirmed, it could be of anyone
-  await expect(other.getByText(/confirm your email first/)).toBeVisible();
+  await expect(other.getByText(/confirm your email using/)).toBeVisible();
   const mail = await context.newPage();
   await mail.goto(await linkIn(friend.email, "Confirm"));
   await expect(mail.getByText(/Your email is confirmed/)).toBeVisible();
@@ -218,7 +218,7 @@ test("who something is shared with gets its link by email", async ({
   const third = await (await browser.newContext()).newPage();
   await logIn(third, stranger);
   await third.goto(link);
-  await expect(third.getByText("You can't open this")).toBeVisible();
+  await expect(third.getByText("Content unavailable")).toBeVisible();
   await expect(third.getByText("Salvador")).toHaveCount(0);
   await third.context().close();
   await context.close();
@@ -241,14 +241,14 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
 
   const askToPublish = async () => {
     await button(page, "Share").click();
-    await page.getByRole("radio", { name: "Everyone here" }).click();
+    await page.getByRole("radio", { name: "All users" }).click();
     await page.getByLabel("Title").fill(TITLE);
     await page.getByLabel("Authors").fill("Ana Souza");
     await page.getByLabel("Abstract").fill("It says where there is room.");
-    await button(page, "Ask to publish").click();
+    await button(page, "Request publication").click();
     // The first and every other time, it ends with the link and a way out
     await expect(
-      page.getByText("Waiting for an admin", { exact: true })
+      page.getByText("Under review", { exact: true })
     ).toBeVisible();
     await expect(button(page, "Copy link").last()).toBeVisible();
     await button(page, "OK").click();
@@ -263,7 +263,7 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   // Until then it opens by its link, and isn't listed
   await other.goto(address);
   await expect(
-    other.getByText(/Until then, it opens only by its link/)
+    other.getByText(/Until approval, it is accessible only by link/)
   ).toBeVisible();
   const preview = async () =>
     (await fetch(`${BFF_URL}/preview${new URL(address).pathname}`)).text();
@@ -272,30 +272,30 @@ test("everyone sees an algorithm, and its paper, after an admin approves it", as
   await other.getByRole("radio", { name: "Public" }).click();
   await other.getByLabel("Search").fill(person.email);
   await expect(
-    other.getByText("Nothing", { exact: false }).first()
+    other.getByText("No results", { exact: false }).first()
   ).toBeVisible();
 
   const link = await linkIn(
     ADMINS.emails.email,
     "waiting for your approval",
-    "wants to publish"
+    "Approval requested"
   );
   const admin = await (await browser.newContext()).newPage();
   await logIn(admin, ADMINS.emails);
   await admin.goto(link);
   await expect(admin.getByText(TITLE).first()).toBeVisible();
-  await button(admin, "Refuse").first().click();
-  await admin.getByLabel("Why").fill("Say what it is for.");
-  await button(admin, "Refuse").last().click();
+  await button(admin, "Reject").first().click();
+  await admin.getByLabel("Reason").fill("Say what it is for.");
+  await button(admin, "Reject").last().click();
   await expect(admin.getByText(TITLE)).toHaveCount(0);
   // Refused, the link closes, and its preview says nothing about it
   await other.goto(address);
-  await expect(other.getByText("You can't open this")).toBeVisible();
+  await expect(other.getByText("Content unavailable")).toBeVisible();
   expect(await preview()).not.toContain(person.email);
 
   await page.reload();
   await button(page, "Share").click();
-  await page.getByRole("radio", { name: "Everyone here" }).click();
+  await page.getByRole("radio", { name: "All users" }).click();
   await expect(page.getByText(/Say what it is for\./)).toBeVisible();
   await expect(page.getByLabel("Title")).toHaveValue(TITLE);
   await button(page, "Close").last().click();
@@ -325,7 +325,7 @@ test("who came with ARTA adds a password, and then can disconnect it", async ({
   await button(page, "Add password").click();
   await expect(page.getByText(/^We sent a link to/)).toBeVisible();
 
-  await page.goto(await linkIn(person.email, "Choose a new password"));
+  await page.goto(await linkIn(person.email, "Set a new password"));
   const here = { ...person, password: "Another-for-tests-2!" };
   await page.getByLabel("New password").fill(here.password);
   await button(page, "Change password").click();

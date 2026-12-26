@@ -34,7 +34,7 @@ async function change(rules: Partial<typeof OPEN>) {
 const fillNew = async (page: Page, person: Account) => {
   await page.goto("/login");
   await page.getByRole("switch", { name: "Create account" }).click();
-  await page.getByLabel("Name and surname").fill(person.name);
+  await page.getByLabel("Full name").fill(person.name);
   await page.getByLabel("Email").fill(person.email);
   await page.getByLabel("Password", { exact: true }).fill(person.password);
   await button(page, "Create account").click();
@@ -51,7 +51,7 @@ test("only the invited create an account, and who has one goes on", async ({
   await change({ who_registers: "list", emails: [invited.email] });
   await fillNew(page, stranger);
   await expect(
-    page.getByText("New accounts are only for invited emails.").last()
+    page.getByText("Registration is restricted to authorized email addresses.").last()
   ).toBeVisible();
   await fillNew(page, invited);
   await expect(page).not.toHaveURL(/login/);
@@ -70,7 +70,7 @@ test("the form isn't there while nobody can create an account", async ({
   await expect(async () => {
     await page.goto("/login");
     await expect(
-      page.getByText("isn't taking new accounts now")
+      page.getByText("New registrations are currently unavailable")
     ).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 90_000 });
   await expect(page.getByRole("switch", { name: "Create account" })).toHaveCount(0);

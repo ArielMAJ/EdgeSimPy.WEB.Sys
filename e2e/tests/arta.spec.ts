@@ -16,11 +16,11 @@ import { button, expect, test } from "../fixtures.js";
 
 async function signUp(page: Page, { name, email, password }: Account) {
   await page.goto(`${SITE_URL}/signup`);
-  await page.getByLabel("Name and surname").fill(name);
+  await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await button(page, "Create account").click();
-  await expect(page.getByRole("heading", { name: "Your apps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your applications" })).toBeVisible();
 }
 
 async function enter(page: Page, { email, password }: Account) {
@@ -36,7 +36,7 @@ test("someone creates an ARTA account, confirms it and changes the password", as
 }) => {
   const person = newPerson();
   await signUp(page, person);
-  await expect(page.getByText(/isn't confirmed yet/)).toBeVisible();
+  await expect(page.getByText(/has not been confirmed/)).toBeVisible();
 
   const confirm = await linkIn(person.email, "Confirm");
   expect(confirm.startsWith(`${SITE_URL}/confirm-email#token=`)).toBe(true);
@@ -46,21 +46,21 @@ test("someone creates an ARTA account, confirms it and changes the password", as
   await expect(page.getByText("Your email is confirmed")).toBeVisible();
   expect(page.url()).not.toContain("token");
   await page.goto(SITE_URL);
-  await expect(page.getByText(/isn't confirmed yet/)).toHaveCount(0);
+  await expect(page.getByText(/has not been confirmed/)).toHaveCount(0);
 
   const context = await browser.newContext();
   const phone = await context.newPage();
   await phone.goto(`${SITE_URL}/forgot-password`);
   await phone.getByLabel("Email").fill(person.email);
   await button(phone, "Send link").click();
-  await expect(phone.getByText("Look at your email")).toBeVisible();
-  await phone.goto(await linkIn(person.email, "Choose a new password"));
+  await expect(phone.getByText("Check your email")).toBeVisible();
+  await phone.goto(await linkIn(person.email, "Set a new password"));
   const password = "Another-for-tests-2!";
   await phone.getByLabel("New password").fill(password);
   await button(phone, "Change password").click();
   await expect(phone.getByText(/Your password was changed/)).toBeVisible();
   await enter(phone, { ...person, password });
-  await expect(phone.getByRole("heading", { name: "Your apps" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Your applications" })).toBeVisible();
   await context.close();
   // The first device is logged out
   await page.reload();
@@ -73,7 +73,7 @@ test("an account of the app doesn't open the ARTA account, nor the other way aro
   const [ofApp, ofArta] = [newPerson(), newPerson()];
   await register(ofApp);
   await enter(page, ofApp);
-  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
 
   await signUp(page, ofArta);
   await expect(sessionOf(ofArta)).rejects.toThrow("Invalid email or password.");
@@ -95,11 +95,11 @@ test("someone deletes the ARTA account, and the one of the app stays", async ({
   await page.goto(`${SITE_URL}/privacy`);
   await expect(page.getByRole("link", { name: "privacy@example.com" })).toBeVisible();
   await page.getByRole("link", { name: "Delete account" }).click();
-  await page.getByLabel("Your password").fill(person.password);
-  await button(page, "Delete my account forever").click();
+  await page.getByLabel("Current password").fill(person.password);
+  await button(page, "Permanently delete my account").click();
   await expect(page.getByText("Your account was deleted")).toBeVisible();
   await enter(page, person);
-  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
   await sessionOf(person);
 });
 
