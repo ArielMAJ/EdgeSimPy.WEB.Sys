@@ -8,6 +8,7 @@ import {
   sendEmailsTo,
   sessionIn,
   sessionOf,
+  unreachablePerson,
 } from "../api.js";
 import {
   button,
@@ -125,6 +126,51 @@ test("simulations only run after confirming the email", async ({
   await expect(page.getByText(NOTICE)).toHaveCount(0);
   await button(page, "Start simulation").click();
   await expect(button(page, "Play")).toBeVisible({ timeout: 60_000 });
+});
+
+const NOT_SENT = /^Our email service is temporarily unavailable\./;
+
+test("a link that can't be sent is said, and not that it was", async ({ page }) => {
+  const person = unreachablePerson();
+  await sendEmailsTo(person.email);
+  await register(person);
+  await logIn(page, person);
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  await button(page, "Resend").click();
+  await expect(page.getByRole("alert").filter({ hasText: NOT_SENT })).toBeVisible();
+  await expect(page.getByText(/^Email sent to/)).toHaveCount(0);
+  // To try again
+  await expect(button(page, "Resend")).toBeEnabled();
+});
+
+test("asking for a new password while the emails are down", async ({ page }) => {
+  await sendEmailsTo(newPerson().email);
+  // Stopping the service would break the other tests
+  await page.route("**/graphql", (route) =>
+    route.request().postData()?.includes("requestPasswordReset")
+      ? route.fulfill({
+          headers: { "Access-Control-Allow-Origin": "*" },
+          json: {
+            data: null,
+            errors: [
+              {
+                message:
+                  "There is a problem with our notifications. Try again later.",
+                extensions: { code: "EMAILS_UNAVAILABLE" },
+              },
+            ],
+          },
+        })
+      : route.fallback()
+  );
+  await page.goto("/login");
+  await button(page, FORGOT).click();
+  await expect(button(page, "Log in")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Email" }).fill("ana@example.com");
+  await button(page, "Send link").click();
+  await expect(page.getByRole("alert").filter({ hasText: NOT_SENT })).toBeVisible();
+  await expect(page.getByText("Check your email")).toHaveCount(0);
+  await expect(button(page, "Send link")).toBeEnabled();
 });
 
 test("someone who forgot the password chooses a new one", async ({
