@@ -76,6 +76,8 @@ services:
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      # Where assistants such as Claude connect. Online it is in the address of the app
+      MCP_URL: ${MCP_URL:-${PUBLIC_BFF_URL:-http://localhost:${BFF_PORT:-5001}}/mcp}
     ports:
       - "${BFF_PORT:-5001}:5001"
     volumes:

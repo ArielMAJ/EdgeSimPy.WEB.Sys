@@ -14,7 +14,10 @@ flowchart LR
     system["EdgeSimPy.WEB<br/><i>app and its services</i>"]
     mail["Mail server<br/><i>any SMTP</i>"]
     papers["Crossref, DataCite, OpenAlex<br/><i>details of papers</i>"]
+    assistant["Assistant<br/><i>Claude, or another one with MCP</i>"]
     person -->|"uses, in a browser or phone"| system
+    person -->|asks| assistant
+    assistant -->|"acts for the person who approved it"| system
     admin -->|uses| system
     system -->|"confirmations, new passwords, what was shared"| mail
     system -->|"title, authors and abstract from a DOI"| papers
@@ -29,13 +32,14 @@ What the app asks for goes through the BFF. It asks the ARTA services, which any
 flowchart LR
     person(["Person"]) --> web["App<br/><i>React Native, Expo</i>"]
     web -->|GraphQL| bff["BFF<br/><i>Node.js, Express, Apollo</i>"]
+    assistant["Assistant"] -->|"MCP, OAuth"| bff
     bff -->|"counts of requests"| redis[("Redis")]
     bff -->|"who is it?"| sso["ARTA.SSO<br/><i>FastAPI</i>"]
     bff -->|"which features are on?"| flags["ARTA.Flags<br/><i>FastAPI</i>"]
     bff -->|"what was shared"| notifications["ARTA.Notifications<br/><i>FastAPI</i>"]
     sso -->|"links to confirm and reset"| notifications
     sso -->|"which logins work"| redis2[("Redis")]
-    sso --> ssodb[("PostgreSQL<br/><i>accounts</i>")]
+    sso --> ssodb[("PostgreSQL<br/><i>accounts, connected assistants</i>")]
     flags --> flagsdb[("PostgreSQL<br/><i>changes of flags</i>")]
     notifications --> notificationsdb[("PostgreSQL<br/><i>what was sent</i>")]
     notifications --> mail["Mail server"]

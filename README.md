@@ -34,7 +34,7 @@ Then open <http://localhost:5173> and create an account. No other configuration 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=5 MAX_ACCOUNTS=300 make up` |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3,4 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=5 MAX_ACCOUNTS=300 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
@@ -152,6 +152,16 @@ sequenceDiagram
 
 ---
 
+## Assistants (MCP)
+
+Claude, or any assistant with MCP, can use the platform for someone: create cities and algorithms, run many simulations at once and compare them. An admin turns on the feature **Assistants (MCP)**, for everyone or for chosen people, and then the address is in the page **Account** of each one. Online it is `https://interface.edgesimpy.artadevs.tech/mcp`, and in your computer, `http://localhost:5001/mcp`:
+
+```bash
+claude mcp add --transport http edgesimpy http://localhost:5001/mcp
+```
+
+The person approves each assistant in the app, only to view or also to change, and can end it in **Account**. It has their permissions, credits and limits, and never the functions of admins. How it works is in the [BFF](https://github.com/ArielMAJ/EdgeSimPy.WEB.BFF/blob/main/docs/architecture.md), and who is connected, in [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md).
+
 ## Who can do what
 
 The app is public, and so is every address on Vercel. This is what stands in the way of someone who wants to break it:
@@ -165,6 +175,7 @@ The app is public, and so is every address on Vercel. This is what stands in the
 | Requests, tries to log in and new accounts | BFF | Counted in Redis by address and by account |
 | Large queries, or the same one many times in one request | BFF | Refused before running |
 | Other sites using it from a browser | BFF | `ALLOWED_ORIGINS` |
+| What assistants do for someone | BFF, SSO | Approved in the app, with tokens that change every hour. Deleting, sharing and publishing are confirmed first |
 | Calling Orch, API, Logger or Credits directly | Each one | A key only the services have. On Vercel, also Deployment Protection |
 
 Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting a run doesn't give its credit back.
