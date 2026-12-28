@@ -415,6 +415,8 @@ test("who can't use the password connects both with a code sent by email", async
   const code = await codeIn(person.email);
   const field = page.getByLabel("Code", { exact: true });
   await field.fill(code === "000000" ? "000001" : "000000");
+  // The form of the password is still closing, with a button of the same name
+  await expect(button(page, "Connect accounts")).toHaveCount(1);
   await button(page, "Connect accounts").click();
   await expect(page.getByText("Incorrect code.")).toBeVisible();
   await field.fill(code);
