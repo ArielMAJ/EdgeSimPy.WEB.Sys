@@ -21,7 +21,7 @@ const admin = (what: string): Account => ({
 
 /**
  * Each account has one login, so what runs at the same time needs different ones. Their
- * numbers have to be in ADMIN_USER_IDS. They are 1, 2 and 3 when the system is new.
+ * numbers have to be in ADMIN_USER_IDS. They are 1 to 4 when the system is new.
  */
 export const ADMINS = {
   /** In the browser */
@@ -29,6 +29,8 @@ export const ADMINS = {
   /** Only turns emails on and off */
   emails: admin("emails"),
   security: admin("security"),
+  /** Only chooses who has assistants */
+  features: admin("features"),
 };
 
 export async function ask(query: string, variables: object, token?: string) {
