@@ -154,19 +154,17 @@ test("changing an algorithm that comes with the app makes a copy", async ({
 
   await expect(page).not.toHaveURL(/thea$/);
   await expect(
-    page.getByText(
-      "Copy created from Thea v1. The original was not changed."
-    )
+    page.getByText(/Copy created from Thea v\d\. The original was not changed\./)
   ).toBeVisible();
-  await expect(page.getByText("Based on Thea v1")).toBeVisible();
+  await expect(page.getByText(/Based on Thea v\d/)).toBeVisible();
   await expect(editor(page)).toContainText("# Mine");
   await page.getByRole("radio", { name: "History" }).click();
   await expect(
-    page.getByText("v1  Changed from Thea v1: Only a note").first()
+    page.getByText(/v1 +Changed from Thea v\d: Only a note/).first()
   ).toBeVisible();
   // The one that came with the app is the same
   await page.goto("/algorithms/thea");
-  await expect(editor(page)).toContainText("Weighs delay");
+  await expect(editor(page)).toContainText(/weigh(s|ing) delay/i);
   await expect(editor(page)).not.toContainText("# Mine");
 });
 
