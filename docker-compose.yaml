@@ -13,11 +13,8 @@ x-postgres: &postgres
     retries: 20
 
 x-python-health: &python-health
-  test:
-    - CMD
-    - python
-    - -c
-    - "import socket; socket.create_connection(('127.0.0.1', 3000), 2)"
+  # As one text for the shell: Podman splits the items of a list where they have spaces
+  test: python -c "import socket; socket.create_connection(('127.0.0.1', 3000), 2)"
   interval: 5s
   timeout: 5s
   retries: 30
@@ -64,7 +61,8 @@ services:
       # By default, a new one each time it starts
       LOCAL_STORAGE_SECRET: ${STORAGE_SECRET:-}
       REDIS_URL: redis://redis:6379
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
+      # The app by both names of this computer, and `npm run web` in the folder of the app
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173},http://localhost:8081}
       ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
       # The tests make many requests and accounts from one address
       LIMITS_MULTIPLIER: ${LIMITS_MULTIPLIER:-1}
@@ -83,11 +81,8 @@ services:
     volumes:
       - storage:/storage
     healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:5001/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      test: >-
+        node -e "fetch('http://127.0.0.1:5001/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 5s
       timeout: 5s
       retries: 30
@@ -113,6 +108,9 @@ services:
       CREDITS_API_URL: http://credits:3000
       CREDITS_API_KEY: ${CREDITS_API_KEY:-local-only-credits-key-change-it-on-servers}
       SIMULATOR_API_URL: http://esp-api:3000
+      # Empty, the ones that were published
+      OWN_ALGORITHMS_URL: ${OWN_ALGORITHMS_URL:-}
+      GPL_ALGORITHMS_URL: ${GPL_ALGORITHMS_URL:-}
       SIMULATOR_API_KEY: ${SIMULATOR_API_KEY:-local-only-simulator-key-change-it-on-servers}
     ports:
       - "127.0.0.1:${ORCH_PORT:-3004}:3000"
@@ -127,6 +125,7 @@ services:
 
   esp-api:
     build: ./api
+    image: ${COMPOSE_PROJECT_NAME}-simulator
     environment:
       <<: *application
       API_KEY: ${SIMULATOR_API_KEY:-local-only-simulator-key-change-it-on-servers}
@@ -134,7 +133,7 @@ services:
       LOGGER_API_KEY: ${LOGGER_API_KEY:-local-only-logger-key-change-it-on-servers}
       # It only downloads from and uploads to these addresses
       STORAGE_HOSTS: bff
-      # The algorithms of people run there, never here
+      # The algorithms run there, never here
       SANDBOX_URL: http://sandbox:3000
       MAX_CONCURRENT_RUNS: ${MAX_CONCURRENT_RUNS:-4}
       RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-840}
@@ -149,7 +148,9 @@ services:
   # Runs the code of people. It has no keys, no way out, and nothing to write on. Online,
   # each run gets a virtual machine of its own instead
   sandbox:
-    build: ./api
+    # Built only once, by esp-api. Two builds together get in the way of each other
+    image: ${COMPOSE_PROJECT_NAME}-simulator
+    pull_policy: never
     command: ["python", "-m", "src.sandbox.server"]
     restart: unless-stopped
     networks: [isolated]
@@ -330,6 +331,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"
+    # The image has one, but Podman doesn't read it
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   # Counts requests, to limit them, and knows which logins work. Nothing is kept when it
   # stops: everybody logs in again
@@ -405,6 +412,10 @@ services:
       - ./check:/check:ro
     # The links of the storage point to localhost, as they are made for a browser
     network_mode: "service:bff"
+    # Podman starts the others again before this one
+    depends_on:
+      bff:
+        condition: service_healthy
 
 volumes:
   esp-data:

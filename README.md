@@ -68,9 +68,16 @@ Every pull request, and every week, also goes through security checks:
 ### 2. **[EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Runs the EdgeSimPy simulator, exposing endpoints to run simulations. The algorithms that people write run in a sandbox: the `sandbox` container here, and a virtual machine for each run online.
+- **Role:** Runs the EdgeSimPy simulator, exposing endpoints to run simulations. It has no algorithm of its own, as the code comes with each run. It runs in a sandbox: the `sandbox` container here, and a virtual machine for each run online.
 
-Thea, Argos and Faticanti aren't in it. Their code is the original of their author, under the GPL-3.0, so they are in **[EdgeSimPy.Algorithms](https://github.com/ArielMAJ/EdgeSimPy.Algorithms)**, with that license. EdgeSimPy.Orch reads them from there, and they run like the ones of people.
+The algorithms that come with the system are in two other repositories, which aren't services. EdgeSimPy.Orch reads both, and they run like the ones that people write:
+
+| Repository | Algorithms | Origin |
+| --- | --- | --- |
+| **[EdgeSimPy.Algorithms.Own](https://github.com/ArielMAJ/EdgeSimPy.Algorithms.Own)** | Ignis, its instant version, and Ignis Next | Written for this project, without code of others |
+| **[EdgeSimPy.Algorithms.GPL](https://github.com/ArielMAJ/EdgeSimPy.Algorithms.GPL)** | Thea, Argos and Faticanti, and their instant versions | The original code of their author, under the GPL-3.0 |
+
+An algorithm of ours goes in the first one, and nothing changes in the simulator. To try a change of an algorithm here before publishing it, start `python3 -m http.server 8101` in the folder of its repository, write in `.env` the address that `.env.example` shows, and restart Orch.
 
 ### 3. **[EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger)**
 
