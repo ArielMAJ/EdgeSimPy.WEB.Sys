@@ -6,7 +6,7 @@ test("someone new compares two algorithms and watches one", async ({
 }) => {
   await button(page, "Use the example city").click();
   await expect(page.getByText("Cost: 1. Balance: 10 credits.")).toBeVisible();
-  await page.getByRole("checkbox", { name: "Thea" }).click();
+  await page.getByRole("checkbox", { name: "Thea", exact: true }).click();
   await button(page, "Start 2 simulations").click();
 
   // Each simulation costs one credit

@@ -238,3 +238,32 @@ def algorithm(parameters):
       error: expect.stringContaining("found []"),
     });
 });
+
+test("instant algorithms start everything without downloading", async ({
+  page,
+  person,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/");
+  await button(page, "Use the example city").click();
+  // It begins with Ignis, which downloads
+  await page
+    .getByRole("checkbox", { name: "Thea (instant)", exact: true })
+    .click();
+  await button(page, "Start 2 simulations").click();
+  const compare = page.getByRole("checkbox", {
+    name: /^Select .+ to compare$/,
+  });
+  await expect(compare).toHaveCount(2);
+  for (const run of await compare.all()) {
+    await expect(run).toBeEnabled({ timeout: 60_000 });
+    await run.click();
+  }
+  await button(page, /^Compare/).click();
+  await expect(
+    page.getByText(/do not include download time/)
+  ).toBeVisible();
+
+  await page.goto("/algorithms/thea_instant");
+  await expect(editor(page)).toContainText("without any change");
+});

@@ -123,7 +123,11 @@ const { downloadUrl } = await get(
 assert.deepEqual(await (await fetch(downloadUrl)).json(), CONTENT);
 step("its link opens that file");
 
-const algorithms = await get("{ algorithms { id } }", {}, ana);
+// Half as many as the runs, so that each one runs twice
+const algorithms = (await get("{ algorithms { id } }", {}, ana)).slice(
+  0,
+  RUNS / 2
+);
 const usageOf = (token) =>
   get("{ usage { credits runsAtOnce { limit } } }", {}, token);
 const before = await usageOf(ana);
