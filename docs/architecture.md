@@ -14,7 +14,10 @@ flowchart LR
     system["EdgeSimPy.WEB<br/><i>app and its services</i>"]
     mail["Mail server<br/><i>any SMTP</i>"]
     papers["Crossref, DataCite, OpenAlex<br/><i>details of papers</i>"]
+    assistant["Assistant<br/><i>Claude, or another one with MCP</i>"]
     person -->|"uses, in a browser or phone"| system
+    person -->|asks| assistant
+    assistant -->|"acts for the person who approved it"| system
     admin -->|uses| system
     system -->|"confirmations, new passwords, what was shared"| mail
     system -->|"title, authors and abstract from a DOI"| papers
@@ -29,13 +32,14 @@ What the app asks for goes through the BFF. It asks the ARTA services, which any
 flowchart LR
     person(["Person"]) --> web["App<br/><i>React Native, Expo</i>"]
     web -->|GraphQL| bff["BFF<br/><i>Node.js, Express, Apollo</i>"]
+    assistant["Assistant"] -->|"MCP, OAuth"| bff
     bff -->|"counts of requests"| redis[("Redis")]
     bff -->|"who is it?"| sso["ARTA.SSO<br/><i>FastAPI</i>"]
     bff -->|"which features are on?"| flags["ARTA.Flags<br/><i>FastAPI</i>"]
     bff -->|"what was shared"| notifications["ARTA.Notifications<br/><i>FastAPI</i>"]
     sso -->|"links to confirm and reset"| notifications
     sso -->|"which logins work"| redis2[("Redis")]
-    sso --> ssodb[("PostgreSQL<br/><i>accounts</i>")]
+    sso --> ssodb[("PostgreSQL<br/><i>accounts, connected assistants</i>")]
     flags --> flagsdb[("PostgreSQL<br/><i>changes of flags</i>")]
     notifications --> notificationsdb[("PostgreSQL<br/><i>what was sent</i>")]
     notifications --> mail["Mail server"]
@@ -70,7 +74,7 @@ flowchart LR
 | BFF | The only door from the internet: login, limits, links to files | [EdgeSimPy.WEB.BFF](https://github.com/ArielMAJ/EdgeSimPy.WEB.BFF/blob/main/docs/architecture.md) |
 | Orch | The order of the steps of a run | [EdgeSimPy.Orch](https://github.com/ArielMAJ/EdgeSimPy.Orch/blob/main/docs/architecture.md) |
 | Logger | What belongs to each account, who sees it, and the limits | [EdgeSimPy.Logger](https://github.com/ArielMAJ/EdgeSimPy.Logger/blob/main/docs/architecture.md) |
-| Credits | What each account can spend | [EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits/blob/main/docs/architecture.md) |
+| Credits | What each account can spend | [ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits/blob/main/docs/architecture.md) |
 | API | Running the simulations | [EdgeSimPy.API](https://github.com/ArielMAJ/EdgeSimPy.API/blob/main/docs/architecture.md) |
 | Site of the ARTA account | Its pages: sign up, log in, and the login of other apps | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |
 | ARTA.SSO | Accounts and logins | [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md) |

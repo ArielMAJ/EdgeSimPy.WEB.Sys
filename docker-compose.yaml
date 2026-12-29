@@ -6,7 +6,8 @@ x-postgres: &postgres
   image: postgres:16.3
   restart: unless-stopped
   healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    # By the network, which only answers after the database is prepared
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
     interval: 3s
     timeout: 3s
     retries: 20
@@ -75,6 +76,8 @@ services:
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      # Where assistants such as Claude connect. Online it is in the address of the app
+      MCP_URL: ${MCP_URL:-${PUBLIC_BFF_URL:-http://localhost:${BFF_PORT:-5001}}/mcp}
     ports:
       - "${BFF_PORT:-5001}:5001"
     volumes:
@@ -194,6 +197,20 @@ services:
 
   sso:
     build: ./sso
+    # Registers the app the first time. It only knows the SHA-256 of the key. What changes
+    # here later needs a new system
+    command:
+      - /bin/sh
+      - -c
+      - |
+        alembic upgrade head || exit 1
+        if ! python -m src.manage_apps list | grep -q "^edgesimpy "; then
+          python -m src.manage_apps add edgesimpy EdgeSimPy.Web "${APP_URL:-http://localhost:${WEB_PORT:-5173}}" password arta \
+            --key-sha256 "${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}" &&
+          python -m src.manage_apps redirects edgesimpy "${APP_URL:-http://localhost:${WEB_PORT:-5173}}/login/arta" &&
+          python -m src.manage_apps login-url edgesimpy "${APP_URL:-http://localhost:${WEB_PORT:-5173}}/login/arta" || exit 1
+        fi
+        exec python -m src.main
     environment:
       <<: [*application, *database]
       POSTGRES_HOST: sso-db
@@ -201,19 +218,19 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       # The links of the emails open the app
+      # Between two emails that someone asks for. The tests don't wait
+      EMAIL_WAIT_SECONDS: ${EMAIL_WAIT_SECONDS:-60}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${NOTIFICATIONS_API_KEY:-local-only-notifications-key-change-it-on-servers}
       APP_URL: ${APP_URL:-http://localhost:${WEB_PORT:-5173}}
       # Knows which logins work
       REDIS_URL: redis://redis:6379/1
+      # The pages of the ARTA account, where "Continue with ARTA" goes
+      ARTA_SITE_URL: ${SITE_URL:-http://localhost:${SITE_PORT:-3008}}
+      # SHA-256 of the key of the backoffice, which creates and changes the apps
+      ADMIN_KEYS_SHA256: ${SSO_ADMIN_KEYS_SHA256:-445dcc89bd322c57b61de35e50c7451ca76406a44651a095cb1a325501d7e6cf}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_MAX_MINUTES: ${SESSION_MAX_MINUTES:-480}
-      # Registered once, as in production, with the accounts that already exist. It only
-      # knows the SHA-256 of the key. What changes here later needs a new system
-      FIRST_APP: >-
-        {"slug": "edgesimpy", "name": "EdgeSimPy.Web",
-        "app_url": "${APP_URL:-http://localhost:${WEB_PORT:-5173}}", "login_methods": ["password"],
-        "key_sha256": "${SSO_API_KEY_SHA256:-764876a0a8e4df5fdbda74c5ffdc4a62b89474d9b214cab5807ed03f5c6e45e8}"}
     ports:
       - "127.0.0.1:${SSO_PORT:-3001}:3000"
     healthcheck: *python-health
@@ -237,8 +254,12 @@ services:
       SECRET_KEY: ${SSO_SECRET_KEY:-local-only-secret-key-change-it-on-servers}
       ALGORITHM: HS256
       REDIS_URL: redis://redis:6379/1
+      # Between two emails that someone asks for. The tests don't wait
+      EMAIL_WAIT_SECONDS: ${EMAIL_WAIT_SECONDS:-60}
       NOTIFICATIONS_URL: http://notifications:3000
       NOTIFICATIONS_API_KEY: ${SITE_NOTIFICATIONS_API_KEY:-local-only-site-key-change-it-on-servers}
+      # Who answers in the page about privacy
+      SITE_CONTACT: ${SITE_CONTACT:-privacy@example.com}
     ports:
       - "${SITE_PORT:-3008}:3000"
     healthcheck: *python-health
@@ -263,6 +284,10 @@ services:
         [{"id": "arta", "name": "ARTA", "origins": ["${SITE_URL:-http://localhost:${SITE_PORT:-3008}}"],
         "api_key_sha256": "${SITE_NOTIFICATIONS_API_KEY_SHA256:-f8f75b6f0224c4cdc3c482e97025afbb1fa6e133d12ab5abbfe38f5d1d2a2300}"}]
       # By default nothing is really sent: the emails stay in the mailbox below
+      # Who hears about each new account, and about limits that were reached
+      REPORTS_TO: ${REPORTS_TO:-owner@example.com}
+      MAX_PER_HOUR: ${EMAILS_PER_HOUR:-80}
+      MAX_PER_DAY: ${EMAILS_PER_DAY:-300}
       SMTP_HOST: ${SMTP_HOST:-mailbox}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
@@ -299,6 +324,9 @@ services:
   # A fake mail server. The emails are in http://localhost:8025
   mailbox:
     image: axllent/mailpit:v1.27.11
+    environment:
+      # Refuses the others, to see what happens when an email can't be sent
+      MP_SMTP_ALLOWED_RECIPIENTS: ${MAILBOX_ALLOWS:-}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILBOX_PORT:-8025}:8025"

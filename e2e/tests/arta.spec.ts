@@ -1,10 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
-  BEFORE,
+  askSso,
   SITE_URL,
   SSO_URL,
-  ask,
   linkIn,
   newPerson,
   register,
@@ -12,17 +10,17 @@ import {
   sessionOf,
   type Account,
 } from "../api.js";
-import { button, expect, logIn, test } from "../fixtures.js";
+import { button, expect, test } from "../fixtures.js";
 
 /** The pages of the ARTA account, and how the accounts of the app live beside it. */
 
 async function signUp(page: Page, { name, email, password }: Account) {
   await page.goto(`${SITE_URL}/signup`);
-  await page.getByLabel("Name and surname").fill(name);
+  await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await button(page, "Create account").click();
-  await expect(page.getByRole("heading", { name: "Your apps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your applications" })).toBeVisible();
 }
 
 async function enter(page: Page, { email, password }: Account) {
@@ -38,7 +36,7 @@ test("someone creates an ARTA account, confirms it and changes the password", as
 }) => {
   const person = newPerson();
   await signUp(page, person);
-  await expect(page.getByText(/isn't confirmed yet/)).toBeVisible();
+  await expect(page.getByText(/has not been confirmed/)).toBeVisible();
 
   const confirm = await linkIn(person.email, "Confirm");
   expect(confirm.startsWith(`${SITE_URL}/confirm-email#token=`)).toBe(true);
@@ -48,21 +46,21 @@ test("someone creates an ARTA account, confirms it and changes the password", as
   await expect(page.getByText("Your email is confirmed")).toBeVisible();
   expect(page.url()).not.toContain("token");
   await page.goto(SITE_URL);
-  await expect(page.getByText(/isn't confirmed yet/)).toHaveCount(0);
+  await expect(page.getByText(/has not been confirmed/)).toHaveCount(0);
 
   const context = await browser.newContext();
   const phone = await context.newPage();
   await phone.goto(`${SITE_URL}/forgot-password`);
   await phone.getByLabel("Email").fill(person.email);
   await button(phone, "Send link").click();
-  await expect(phone.getByText("Look at your email")).toBeVisible();
-  await phone.goto(await linkIn(person.email, "Choose a new password"));
+  await expect(phone.getByText("Check your email")).toBeVisible();
+  await phone.goto(await linkIn(person.email, "Set a new password"));
   const password = "Another-for-tests-2!";
   await phone.getByLabel("New password").fill(password);
   await button(phone, "Change password").click();
   await expect(phone.getByText(/Your password was changed/)).toBeVisible();
   await enter(phone, { ...person, password });
-  await expect(phone.getByRole("heading", { name: "Your apps" })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Your applications" })).toBeVisible();
   await context.close();
   // The first device is logged out
   await page.reload();
@@ -75,7 +73,7 @@ test("an account of the app doesn't open the ARTA account, nor the other way aro
   const [ofApp, ofArta] = [newPerson(), newPerson()];
   await register(ofApp);
   await enter(page, ofApp);
-  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
 
   await signUp(page, ofArta);
   await expect(sessionOf(ofArta)).rejects.toThrow("Invalid email or password.");
@@ -88,8 +86,55 @@ test("an account of the app doesn't open the ARTA account, nor the other way aro
   await expect(sessionOf(both)).rejects.toThrow("Invalid email or password.");
 });
 
+test("someone deletes the ARTA account, and the one of the app stays", async ({
+  page,
+}) => {
+  const person = newPerson();
+  await register(person);
+  await signUp(page, person);
+  await page.goto(`${SITE_URL}/privacy`);
+  await expect(page.getByRole("link", { name: "privacy@example.com" })).toBeVisible();
+  await page.getByRole("link", { name: "Delete account" }).click();
+  await page.getByLabel("Current password").fill(person.password);
+  await button(page, "Permanently delete my account").click();
+  await expect(page.getByText("Your account was deleted")).toBeVisible();
+  await enter(page, person);
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await sessionOf(person);
+});
+
+test("the backoffice creates an app, and its key works in the SSO until it is turned off", async () => {
+  const send = askSso;
+  const by = "arta:e2e";
+  const id = `e2e-${Date.now()}`;
+  const url = "https://made.example.com";
+  // Not even the key of an app does this
+  expect((await send("GET", "/projects", undefined, "wrong")).status).toBe(403);
+  const { key } = await (
+    await send("POST", "/projects", { id, name: id, url, by })
+  ).json();
+  const ask = () => send("GET", "/auth/methods", undefined, key);
+  expect(await (await ask()).json()).toEqual({ methods: ["password"] });
+  expect((await send("GET", "/projects", undefined, key)).status).toBe(403);
+
+  // Its accounts are only its own
+  const person = newPerson();
+  const made = await send(
+    "POST",
+    "/user/register",
+    { ...person, send_email: false },
+    key
+  );
+  expect(made.status).toBe(200);
+  await expect(sessionOf(person)).rejects.toThrow("Invalid email or password.");
+
+  const off = { is_active: false, by };
+  expect((await send("PUT", `/projects/${id}/active`, off)).status).toBe(204);
+  expect((await ask()).status).toBe(403);
+});
+
 test("the site has only its pages, and the SSO only answers to who has a key", async () => {
-  for (const path of ["/auth/token", "/user/me", "/user/register", "/docs"]) {
+  for (const path of ["/auth/token", "/user/me", "/projects", "/admin", "/docs"]) {
     expect((await fetch(`${SITE_URL}${path}`)).status).toBe(404);
   }
   for (const key of ["", "wrong"]) {
@@ -98,21 +143,4 @@ test("the site has only its pages, and the SSO only answers to who has a key", a
     });
     expect(answer.status).toBe(403);
   }
-});
-
-test("who had an account before the app was registered logs in again and finds everything", async ({
-  page,
-}) => {
-  test.skip(!existsSync(BEFORE), "Only after `make e2e-before`");
-  const { person, token } = JSON.parse(readFileSync(BEFORE, "utf8"));
-  // Everybody logs in again, once
-  await expect(async () => {
-    await expect(ask("{ currentUser { email } }", {}, token)).rejects.toThrow();
-  }).toPass({ timeout: 60_000 }); // The BFF remembers sessions for 30 seconds
-  // What people make belongs to the number of the account, which has to be the same
-  await logIn(page, person);
-  await page.goto("/scenarios");
-  await expect(page.getByText("From before")).toBeVisible();
-  await enter(page, person);
-  await expect(page.getByText("The email or the password is wrong.")).toBeVisible();
 });

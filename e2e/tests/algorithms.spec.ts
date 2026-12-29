@@ -4,7 +4,7 @@ import { ask, newPerson, register, sessionIn } from "../api.js";
 import { button, expect, logIn, test } from "../fixtures.js";
 
 /** The same for what doesn't exist */
-const NO_ACCESS = /^(It was not found, or was deleted\.|You can't open this)$/;
+const NO_ACCESS = /^(This item was not found or has been deleted\.|Content unavailable)$/;
 const editor = (page: Page) => page.locator(".cm-content");
 const row = (page: Page, name: string) =>
   page.getByRole("link").filter({ hasText: name });
@@ -26,9 +26,9 @@ async function write(page: Page, code: string) {
 
 async function saveVersion(page: Page, note: string) {
   await page.keyboard.press("Control+s");
-  await page.getByLabel("What changed").fill(note);
+  await page.getByLabel("Description of changes").fill(note);
   await button(page, "Save version").last().click();
-  await expect(page.getByLabel("What changed")).toHaveCount(0);
+  await expect(page.getByLabel("Description of changes")).toHaveCount(0);
 }
 
 test("someone writes an algorithm, saves versions and compares them", async ({
@@ -43,7 +43,7 @@ test("someone writes an algorithm, saves versions and compares them", async ({
   await write(page, "\nimport os\n");
   await expect(page.getByText("`os` imported but unused")).toBeVisible();
   await expect(
-    page.getByText(/The module os can't be used here/)
+    page.getByText(/The module os is not permitted/)
   ).toBeVisible();
   await expect(button(page, "Simulate")).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+z");
@@ -72,7 +72,7 @@ test("someone writes an algorithm, saves versions and compares them", async ({
   await button(page, "Open this version").click();
   await expect(page.getByText(/This is version 1/)).toBeVisible();
   await expect(editor(page)).not.toContainText("def other");
-  await button(page, "Bring this version back").click();
+  await button(page, "Restore this version").click();
   await expect(page.getByText(/v3 +Saved/)).toBeVisible();
   await expect(editor(page)).not.toContainText("def other");
 });
@@ -82,7 +82,7 @@ test("a simulation says its version, and is shared with only one person", async 
   page,
   browser,
 }) => {
-  await button(page, "Try the example city").click();
+  await button(page, "Use the example city").click();
   await expect(button(page, "Start simulation")).toBeVisible();
   await create(page, "Closest");
   await write(page, "\n# Version 2\n");
@@ -114,10 +114,10 @@ test("a simulation says its version, and is shared with only one person", async 
   }
 
   await button(page, "Share").click();
-  await page.getByLabel("Email of the person").fill(friend.email);
+  await page.getByLabel("Email address").fill(friend.email);
   await button(page, "Add").click();
   await button(page, "Save").click();
-  await expect(page.getByLabel("Email of the person")).toHaveCount(0);
+  await expect(page.getByLabel("Email address")).toHaveCount(0);
 
   await other.goto("/algorithms");
   await expect(row(other, "Closest")).toHaveCount(0);
@@ -127,7 +127,7 @@ test("a simulation says its version, and is shared with only one person", async 
   await expect(editor(other)).toContainText("# Version 3");
   await expect(button(other, "Save version")).toHaveCount(0);
   await expect(button(other, "Share")).toHaveCount(0);
-  await button(other, "Make a copy").click();
+  await button(other, "Create a copy").click();
   await expect(other.getByText("Copy of Closest")).toBeVisible();
   await expect(other.getByText("Based on Closest v3")).toBeVisible();
 
@@ -135,6 +135,39 @@ test("a simulation says its version, and is shared with only one person", async 
   await other.goto(run);
   await expect(other.getByText(NO_ACCESS)).toBeVisible();
   await other.context().close();
+});
+
+test("changing an algorithm that comes with the app makes a copy", async ({
+  page,
+  person,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/algorithms/thea");
+  await expect(page.getByText(/the algorithm is not yours/)).toBeVisible();
+  // The editor only has the lines that are seen
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.insertText("# Mine\n");
+  await button(page, "Save as a copy").click();
+  await page.getByLabel("Description of changes").fill("Only a note");
+  await button(page, "Save as a copy").last().click();
+
+  await expect(page).not.toHaveURL(/thea$/);
+  await expect(
+    page.getByText(
+      "Copy created from Thea v1. The original was not changed."
+    )
+  ).toBeVisible();
+  await expect(page.getByText("Based on Thea v1")).toBeVisible();
+  await expect(editor(page)).toContainText("# Mine");
+  await page.getByRole("radio", { name: "History" }).click();
+  await expect(
+    page.getByText("v1  Changed from Thea v1: Only a note").first()
+  ).toBeVisible();
+  // The one that came with the app is the same
+  await page.goto("/algorithms/thea");
+  await expect(editor(page)).toContainText("Weighs delay");
+  await expect(editor(page)).not.toContainText("# Mine");
 });
 
 test("code that tries to leave the simulation ends only its own run", async ({

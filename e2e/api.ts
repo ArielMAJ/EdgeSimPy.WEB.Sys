@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 /** What the tests need that isn't what they test, done without the browser. */
@@ -7,8 +6,6 @@ const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:8025";
 /** Pages of the ARTA account */
 export const SITE_URL = process.env.SITE_URL ?? "http://localhost:3008";
 export const SSO_URL = process.env.SSO_URL ?? "http://localhost:3001";
-/** What was done before the app was registered in the SSO */
-export const BEFORE = join(__dirname, "before.json");
 
 export interface Account {
   name: string;
@@ -24,7 +21,7 @@ const admin = (what: string): Account => ({
 
 /**
  * Each account has one login, so what runs at the same time needs different ones. Their
- * numbers have to be in ADMIN_USER_IDS. They are 1, 2 and 3 when the system is new.
+ * numbers have to be in ADMIN_USER_IDS. They are 1 to 4 when the system is new.
  */
 export const ADMINS = {
   /** In the browser */
@@ -32,6 +29,8 @@ export const ADMINS = {
   /** Only turns emails on and off */
   emails: admin("emails"),
   security: admin("security"),
+  /** Only chooses who has assistants */
+  features: admin("features"),
 };
 
 export async function ask(query: string, variables: object, token?: string) {
@@ -72,11 +71,7 @@ export async function sendEmailsTo(...people: string[]) {
   );
 }
 
-/**
- * The link of the last email to an address, from the fake mail server. With many
- * subjects, any of them, for when a new version of the emails is being tested.
- */
-export async function linkIn(email: string, ...subjects: string[]): Promise<string> {
+async function textOf(email: string, subjects: string[]): Promise<string> {
   const read = async (path: string) =>
     (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
   const find = async (subject: string) =>
@@ -89,11 +84,40 @@ export async function linkIn(email: string, ...subjects: string[]): Promise<stri
     const [message] = (await Promise.all(subjects.map(find))).flat();
     if (message) {
       const { Text: text } = await read(`message/${message.ID}`);
-      return text.match(/https?:\/\/\S+/)[0];
+      return text;
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`No "${subjects.join('" or "')}" email arrived for ${email}`);
+}
+
+/**
+ * The link of the last email to an address, from the fake mail server. With many
+ * subjects, any of them, for when a new version of the emails is being tested.
+ */
+export const linkIn = async (email: string, ...subjects: string[]) =>
+  (await textOf(email, subjects)).match(/https?:\/\/\S+/)![0];
+
+/** The code of the last email to an address */
+export const codeIn = async (email: string) =>
+  (await textOf(email, ["code"])).match(/^\d{6}$/m)![0];
+
+/** Who hears about new accounts and limits, as in docker-compose.yaml */
+const OWNER = process.env.REPORTS_TO ?? "owner@example.com";
+
+interface Mail {
+  From: { Name: string };
+  Subject: string;
+  Text: string;
+}
+
+/** The emails to the owner of the platform that have a text, the newest first. */
+export async function toldOwner(text: string): Promise<Mail[]> {
+  const read = async (path: string) =>
+    (await fetch(`${MAILBOX_URL}/api/v1/${path}`)).json();
+  const query = encodeURIComponent(`to:"${OWNER}" "${text}"`);
+  const { messages } = await read(`search?query=${query}`);
+  return Promise.all(messages.map(({ ID }: { ID: string }) => read(`message/${ID}`)));
 }
 
 /** The name that the last email to an address came from. */
@@ -123,6 +147,29 @@ export async function isAdmin(account: Account): Promise<boolean> {
   );
   return currentUser.isAdmin;
 }
+
+/** Of the backoffice, which manages the apps in the SSO */
+export const SSO_ADMIN_KEY =
+  process.env.SSO_ADMIN_KEY ?? "local-only-backoffice-key-change-it-on-servers";
+
+/** As the backoffice, or as an app with its key */
+export const askSso = (
+  method: string,
+  path: string,
+  body?: object,
+  key = SSO_ADMIN_KEY
+) =>
+  fetch(`${SSO_URL}${path}`, {
+    method,
+    headers: { "API-KEY": key, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+
+/** Someone whose emails the fake mail server refuses. */
+export const unreachablePerson = (): Account => {
+  const person = newPerson();
+  return { ...person, email: person.email.replace("@", "@refused.") };
+};
 
 let created = 0;
 export function newPerson(name = "Ana Souza"): Account {

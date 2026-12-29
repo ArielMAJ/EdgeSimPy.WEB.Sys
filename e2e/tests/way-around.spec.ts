@@ -49,7 +49,7 @@ test.describe("on a phone", () => {
     const height = async () => (await editor.boundingBox())!.height;
     const first = await height();
     expect(first).toBeGreaterThan(400);
-    const grip = page.getByRole("slider", { name: "Height of the editor" });
+    const grip = page.getByRole("slider", { name: "Editor height" });
     await grip.scrollIntoViewIfNeeded();
     await grip.focus();
     await page.keyboard.press("ArrowUp");
@@ -64,16 +64,16 @@ test.describe("on a phone", () => {
     await page.reload();
     await expect.poll(height).toBe(chosen);
 
-    await button(page, "Use the whole screen").click();
+    await button(page, "Full screen").click();
     await expect.poll(height).toBeGreaterThan(600);
-    await button(page, "Leave the whole screen").click();
+    await button(page, "Exit full screen").click();
     await expect.poll(height).toBe(chosen);
   });
 
   test("the guide goes back up to its options", async ({ page, person }) => {
     expect(person.email).toBeTruthy();
     await page.goto("/guide");
-    const up = button(page, "Go up to the options");
+    const up = button(page, "Back to top");
     const options = page.getByRole("radio", { name: "Results" });
     await expect(options).toBeVisible();
     await expect(up).toHaveCount(0);
@@ -134,13 +134,13 @@ test("formatting says what it did, and the code ends near its last line", async 
   expect(person.email).toBeTruthy();
   await page.goto("/algorithms/new");
   await button(page, "Format").click();
-  await expect(button(page, "Already tidy")).toBeVisible();
+  await expect(button(page, "Code already formatted")).toBeVisible();
   await expect(button(page, "Format")).toBeVisible();
   await code(page).click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("\nx   =  1\n".repeat(60));
   await button(page, "Format").click();
-  await expect(button(page, "Formatted")).toBeVisible();
+  await expect(button(page, "Code formatted")).toBeVisible();
   await expect(code(page)).toContainText("x = 1");
   const left = await page.locator(".cm-scroller").evaluate((scroller) => {
     scroller.scrollTop = scroller.scrollHeight;
@@ -168,13 +168,13 @@ test("a new algorithm shows what it starts from, and keeps a draft", async ({
   await page.keyboard.insertText("\n# Mine\n");
   await page.getByRole("radio", { name: "Thea" }).click();
   await expect(code(page)).not.toContainText("# Mine");
-  await button(page, "Bring it back").click();
+  await button(page, "Restore").click();
   await expect(code(page)).toContainText("# Mine");
 
   await page.waitForTimeout(800);
   await page.reload();
   await expect(code(page)).toContainText("# Mine");
-  await expect(page.getByText(/^These are your changes/)).toBeVisible();
+  await expect(page.getByText(/^Your unsaved changes were restored/)).toBeVisible();
   await button(page, "Save version").click();
   await expect(page).not.toHaveURL(/new$/);
   await expect(page.getByText(/v1 +Saved/)).toBeVisible();
@@ -207,7 +207,7 @@ test("the link of something is copied, and only opens for who can see it", async
   const missing = link.replace(/[^/]+$/, "9f1b1f6e-0f0a-4f0e-8f39-0d4c2f1a7b11");
   for (const address of [link, missing]) {
     await other.goto(address);
-    await expect(other.getByText("You can't open this")).toBeVisible();
+    await expect(other.getByText("Content unavailable")).toBeVisible();
     await expect(other.getByText(person.name)).toHaveCount(0);
   }
   await other.context().close();

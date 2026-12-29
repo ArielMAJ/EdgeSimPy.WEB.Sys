@@ -52,7 +52,7 @@ for (const [colorScheme, color] of [
       await expect(page.getByText("Scenarios").first()).toBeVisible();
       await expect.poll(() => background(page)).toBe(color);
       wait = false;
-      await expect(page.getByText("What each word means")).toBeVisible();
+      await expect(page.getByText("Glossary")).toBeVisible();
       await expect(person.email).toBeTruthy();
     });
   });
@@ -67,7 +67,7 @@ test("the login switch changes wherever it is pressed, and can be dragged", asyn
   const left = { position: { x: 20, y: box.height / 2 } };
   await form.click(left);
   await expect(form).toBeChecked();
-  await expect(page.getByLabel("Name and surname")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeVisible();
   await form.click(left);
   await expect(form).not.toBeChecked();
 

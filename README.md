@@ -29,20 +29,21 @@ cd EdgeSimPy.WEB.Sys
 make up
 ```
 
+`make up` gets the repositories of the services, which don't come with `git clone`, and starts everything. Without it, `docker compose up` has nothing to build. After the first time, `docker compose up --build --wait` does the same, until a new version changes the services.
+
 Then open <http://localhost:5173> and create an account. No other configuration is needed. `.env.example` lists what can be changed, such as ports and how many simulations run at once.
 
 | Command | What it does |
 | --- | --- |
 | `make check` | Goes from sign up to results in the running system, and checks that accounts can't see each other |
-| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=3 MAX_ACCOUNTS=300 make up` |
-| `make e2e-before` | Before those two, with the same variables, to also test that the accounts from before the app was registered in the SSO still work |
+| `make e2e` | Uses the app in a browser with Playwright, in a new system started with `ADMIN_USER_IDS=1,2,3,4 ADMIN_EMAILS=e2e-admin-emails@example.com LIMITS_MULTIPLIER=5 MAX_ACCOUNTS=300 make up` |
 | `make logs` | Follows the logs |
 | `make down` | Stops it and keeps the data |
 | `make reset` | Stops it and deletes the data |
 
 To open the app on another device in the same network, set `PUBLIC_BFF_URL` and `ALLOWED_ORIGINS` in `.env` as `.env.example` shows, and run `make up` again.
 
-The version of each service is the one of its submodule. EdgeSimPy.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here.
+The version of each service is the one of its submodule. ARTA.Credits and ARTA.Flags are the exceptions, with their versions in `credits.version` and `flags.version`: they name commits with SHA-256, and Git can't have them as submodules here.
 
 The keys in `docker-compose.yaml` are public and only good for your own computer.
 
@@ -91,10 +92,10 @@ Thea, Argos and Faticanti aren't in it. They were adapted from code under the GP
 - **Language:** Python (FastAPI)
 - **Role:** Handles authentication, user accounts, and token validation, providing secure access across the platform. It also has the pages of the ARTA account, which run apart in `http://localhost:3008`.
 
-### 7. **[EdgeSimPy.Credits](https://github.com/ArielMAJ/EdgeSimPy.Credits)**
+### 7. **[ARTA.Credits](https://github.com/ArielMAJ/ARTA.Credits)**
 
 - **Language:** Python (FastAPI)
-- **Role:** Keeps the credits of each account. Each simulation uses one.
+- **Role:** Keeps the credits of each account. Each simulation uses one. Other ARTA projects use it too, each one with its own key and rules.
 
 ### 8. **[ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications)**
 
@@ -153,6 +154,16 @@ sequenceDiagram
 
 ---
 
+## Assistants (MCP)
+
+Claude, or any assistant with MCP, can use the platform for someone: create cities and algorithms, run many simulations at once and compare them. An admin turns on the feature **Assistants (MCP)**, for everyone or for chosen people, and then the address is in the page **Account** of each one. Online it is `https://interface.edgesimpy.artadevs.tech/mcp`, and in your computer, `http://localhost:5001/mcp`:
+
+```bash
+claude mcp add --transport http edgesimpy http://localhost:5001/mcp
+```
+
+The person approves each assistant in the app, only to view or also to change, and can end it in **Account**. It has their permissions, credits and limits, and never the functions of admins. How it works is in the [BFF](https://github.com/ArielMAJ/EdgeSimPy.WEB.BFF/blob/main/docs/architecture.md), and who is connected, in [ARTA.SSO](https://github.com/ArielMAJ/ARTA.SSO/blob/main/docs/architecture.md).
+
 ## Who can do what
 
 The app is public, and so is every address on Vercel. This is what stands in the way of someone who wants to break it:
@@ -166,6 +177,7 @@ The app is public, and so is every address on Vercel. This is what stands in the
 | Requests, tries to log in and new accounts | BFF | Counted in Redis by address and by account |
 | Large queries, or the same one many times in one request | BFF | Refused before running |
 | Other sites using it from a browser | BFF | `ALLOWED_ORIGINS` |
+| What assistants do for someone | BFF, SSO | Approved in the app, with tokens that change every hour. Deleting, sharing and publishing are confirmed first |
 | Calling Orch, API, Logger or Credits directly | Each one | A key only the services have. On Vercel, also Deployment Protection |
 
 Limits are decided in the database, one request of each account at a time and **before** any file is saved or simulation starts. A thousand requests at the same time get no more than one after the other. Deleting a run doesn't give its credit back.

@@ -12,7 +12,7 @@ up: repositories ## Build and run the whole system. Open http://localhost:5173 w
 .PHONY: repositories
 repositories: ## Get the repositories of the services, at the versions that work together.
 	@git submodule update --init api bff logger notifications orch sso web
-	@for service in credits=EdgeSimPy.Credits flags=ARTA.Flags; do \
+	@for service in credits=ARTA.Credits flags=ARTA.Flags; do \
 		folder=$${service%=*}; version=$$(cat $$folder.version); \
 		test -d $$folder/.git || git clone --quiet https://github.com/ArielMAJ/$${service#*=}.git $$folder || exit 1; \
 		cd $$folder && { git cat-file -e "$$version^{commit}" 2>/dev/null || git fetch --quiet; } \
@@ -24,13 +24,8 @@ check: ## Use the running system from sign up to results, and say if something i
 	$(COMPOSE) run --rm check
 
 .PHONY: e2e
-e2e: ## Use the app in a browser, in a new system with ADMIN_USER_IDS=1,2,3 and LIMITS_MULTIPLIER=3.
+e2e: ## Use the app in a browser, in a new system with the settings of .github/workflows/whole-system.yml.
 	cd e2e && npm ci && npx playwright install chromium && npm test
-
-.PHONY: e2e-before
-e2e-before: repositories ## Before `make up` and `make e2e`: a new system with accounts from before the app was registered.
-	$(COMPOSE) -f docker-compose.yaml -f docker-compose.before.yaml up --build --wait
-	cd e2e && npm ci && npm run before
 
 .PHONY: logs
 logs: ## Follow the logs of all services.

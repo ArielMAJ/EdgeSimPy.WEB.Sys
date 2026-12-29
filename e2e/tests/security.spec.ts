@@ -99,7 +99,7 @@ test("someone else sees and changes nothing", async () => {
     '{ run(id: "..") { id } }',
   ]) {
     await expect(ask(text, {}, other), text).rejects.toThrow(
-      /not found|Only admins/
+      /not found|Only admins|restricted to administrators/
     );
     await expect(ask(text, {}), text).rejects.toThrow("Log in to continue");
   }

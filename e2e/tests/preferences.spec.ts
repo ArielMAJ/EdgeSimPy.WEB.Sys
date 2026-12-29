@@ -15,7 +15,7 @@ test.describe("in a browser in Portuguese", () => {
     await page.getByLabel("Senha", { exact: true }).fill("Not-the-password-1!");
     await button(page, "Entrar").click();
     // It comes from the server, in English
-    await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
+    await expect(page.getByText("E-mail ou senha inválidos.")).toBeVisible();
 
     await expect(page.getByTestId("flag-pt-BR")).toBeVisible();
     await button(page, LANGUAGE).click();
