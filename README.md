@@ -29,6 +29,8 @@ cd EdgeSimPy.WEB.Sys
 make up
 ```
 
+`make up` gets the repositories of the services, which don't come with `git clone`, and starts everything. Without it, `docker compose up` has nothing to build. After the first time, `docker compose up --build --wait` does the same, until a new version changes the services.
+
 Then open <http://localhost:5173> and create an account. No other configuration is needed. `.env.example` lists what can be changed, such as ports and how many simulations run at once.
 
 | Command | What it does |
