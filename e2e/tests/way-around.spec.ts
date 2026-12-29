@@ -166,7 +166,7 @@ test("a new algorithm shows what it starts from, and keeps a draft", async ({
   await code(page).click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("\n# Mine\n");
-  await page.getByRole("radio", { name: "Thea" }).click();
+  await page.getByRole("radio", { name: "Thea", exact: true }).click();
   await expect(code(page)).not.toContainText("# Mine");
   await button(page, "Restore").click();
   await expect(code(page)).toContainText("# Mine");

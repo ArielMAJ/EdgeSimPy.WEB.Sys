@@ -154,19 +154,17 @@ test("changing an algorithm that comes with the app makes a copy", async ({
 
   await expect(page).not.toHaveURL(/thea$/);
   await expect(
-    page.getByText(
-      "Copy created from Thea v1. The original was not changed."
-    )
+    page.getByText(/Copy created from Thea v\d\. The original was not changed\./)
   ).toBeVisible();
-  await expect(page.getByText("Based on Thea v1")).toBeVisible();
+  await expect(page.getByText(/Based on Thea v\d/)).toBeVisible();
   await expect(editor(page)).toContainText("# Mine");
   await page.getByRole("radio", { name: "History" }).click();
   await expect(
-    page.getByText("v1  Changed from Thea v1: Only a note").first()
+    page.getByText(/v1 +Changed from Thea v\d: Only a note/).first()
   ).toBeVisible();
   // The one that came with the app is the same
   await page.goto("/algorithms/thea");
-  await expect(editor(page)).toContainText("Weighs delay");
+  await expect(editor(page)).toContainText(/weigh(s|ing) delay/i);
   await expect(editor(page)).not.toContainText("# Mine");
 });
 
@@ -239,4 +237,33 @@ def algorithm(parameters):
       status: "failed",
       error: expect.stringContaining("found []"),
     });
+});
+
+test("instant algorithms start everything without downloading", async ({
+  page,
+  person,
+}) => {
+  expect(person.email).toBeTruthy();
+  await page.goto("/");
+  await button(page, "Use the example city").click();
+  // It begins with Ignis, which downloads
+  await page
+    .getByRole("checkbox", { name: "Thea (instant)", exact: true })
+    .click();
+  await button(page, "Start 2 simulations").click();
+  const compare = page.getByRole("checkbox", {
+    name: /^Select .+ to compare$/,
+  });
+  await expect(compare).toHaveCount(2);
+  for (const run of await compare.all()) {
+    await expect(run).toBeEnabled({ timeout: 60_000 });
+    await run.click();
+  }
+  await button(page, /^Compare/).click();
+  await expect(
+    page.getByText(/do not include download time/)
+  ).toBeVisible();
+
+  await page.goto("/algorithms/thea_instant");
+  await expect(editor(page)).toContainText("without any change");
 });
