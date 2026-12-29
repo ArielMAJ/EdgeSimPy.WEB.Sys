@@ -47,10 +47,11 @@ test("each algorithm that comes with the app has its paper and a link", async ({
   person,
 }) => {
   await page.goto("/algorithms");
-  await expect(button(page, "Copy link")).toHaveCount(4);
+  // Four that download, and the same four without it
+  await expect(button(page, "Copy link")).toHaveCount(8);
   await page.goto("/algorithms/thea");
   await expect(page.getByText("Included with the platform")).toBeVisible();
-  // Adapted from the code of others, which has its own license
+  // The code of others, which has its own license
   await expect(
     page.getByRole("link", { name: /^License: GPL-3.0/ })
   ).toBeVisible();
