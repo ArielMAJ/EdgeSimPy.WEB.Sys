@@ -63,7 +63,7 @@ flowchart LR
     credits --> creditsdb[("PostgreSQL<br/><i>credits</i>")]
     logger --> loggerdb[("PostgreSQL<br/><i>scenarios, runs, algorithms</i>")]
     api -->|"how each run goes"| logger
-    api -->|"code of people"| sandbox["Sandbox<br/><i>one machine for each run</i>"]
+    api -->|"code of the algorithm"| sandbox["Sandbox<br/><i>one machine for each run</i>"]
     api -->|"scenario and results"| storage[("Storage<br/><i>private Vercel Blob</i>")]
     web -->|"scenarios and results, with links that expire"| storage
 ```

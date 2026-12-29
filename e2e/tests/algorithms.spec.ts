@@ -154,13 +154,13 @@ test("changing an algorithm that comes with the app makes a copy", async ({
 
   await expect(page).not.toHaveURL(/thea$/);
   await expect(
-    page.getByText(/Copy created from Thea v\d\. The original was not changed\./)
+    page.getByText(/Copy created from Thea v1\. The original was not changed\./)
   ).toBeVisible();
-  await expect(page.getByText(/Based on Thea v\d/)).toBeVisible();
+  await expect(page.getByText(/Based on Thea v1/)).toBeVisible();
   await expect(editor(page)).toContainText("# Mine");
   await page.getByRole("radio", { name: "History" }).click();
   await expect(
-    page.getByText(/v1 +Changed from Thea v\d: Only a note/).first()
+    page.getByText(/v1 +Changed from Thea v1: Only a note/).first()
   ).toBeVisible();
   // The one that came with the app is the same
   await page.goto("/algorithms/thea");
@@ -266,4 +266,18 @@ test("instant algorithms start everything without downloading", async ({
 
   await page.goto("/algorithms/thea_instant");
   await expect(editor(page)).toContainText("without any change");
+  await expect(page.getByText("Instant", { exact: true })).toBeVisible();
+
+  // A copy is instant too, whatever its name
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.insertText("# Mine\n");
+  await button(page, "Save as a copy").click();
+  await page.getByLabel("Name of the copy").fill("Quick one");
+  await button(page, "Save as a copy").last().click();
+  await expect(page).not.toHaveURL(/thea_instant$/);
+  await expect(page.getByText("Instant", { exact: true })).toBeVisible();
+  await page.goto("/algorithms/thea");
+  await expect(page.getByText("Included with the platform")).toBeVisible();
+  await expect(page.getByText("Instant", { exact: true })).toHaveCount(0);
 });

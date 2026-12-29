@@ -27,6 +27,8 @@ async function drag(page: Page, target: Locator, from: number, to: number) {
   await page.waitForTimeout(150);
   await page.mouse.move(box.x + box.width * to, y + 1);
   await page.mouse.up();
+  // The click that ends a drag is ignored, and so is a key in the same instant
+  await page.waitForTimeout(50);
 }
 
 for (const [colorScheme, color] of [

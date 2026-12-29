@@ -47,8 +47,8 @@ test("each algorithm that comes with the app has its paper and a link", async ({
   person,
 }) => {
   await page.goto("/algorithms");
-  // Four that download, and the same four without it
-  await expect(button(page, "Copy link")).toHaveCount(8);
+  // Four that download, the same four without it, and Ignis Next
+  await expect(button(page, "Copy link")).toHaveCount(9);
   await page.goto("/algorithms/thea");
   await expect(page.getByText("Included with the platform")).toBeVisible();
   // The code of others, which has its own license
@@ -58,6 +58,11 @@ test("each algorithm that comes with the app has its paper and a link", async ({
   await page.getByText("Paper: Thea").click();
   await expect(page.getByText(/^Paulo Souza, Carlos Kayser/)).toBeVisible();
   await expect(button(page, "Open the paper")).toBeVisible();
+
+  // Ours has none
+  await page.goto("/algorithms/ignis");
+  await expect(page.getByText("Included with the platform")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^License/ })).toHaveCount(0);
 });
 
 test("algorithms and simulations are shared from their lists", async ({
