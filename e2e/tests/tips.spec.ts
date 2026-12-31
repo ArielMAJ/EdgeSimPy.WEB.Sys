@@ -47,8 +47,10 @@ test("each algorithm that comes with the app has its paper and a link", async ({
   person,
 }) => {
   await page.goto("/algorithms");
-  // Four that download, and the same four without it
-  await expect(button(page, "Copy link")).toHaveCount(8);
+  // Four that download, the same four without it, and Ignis Next where it already is
+  await expect(async () => {
+    expect([8, 9]).toContain(await button(page, "Copy link").count());
+  }).toPass({ timeout: 15_000 });
   await page.goto("/algorithms/thea");
   await expect(page.getByText("Included with the platform")).toBeVisible();
   // The code of others, which has its own license
